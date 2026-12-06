@@ -29,6 +29,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
   )
   const [newCat, setNewCat] = useState('')
   const [error, setError] = useState('')
+  const [minutesText, setMinutesText] = useState(() => String(a.minutes))
   const set = <K extends keyof Activity>(k: K, v: Activity[K]) => setA((x) => ({ ...x, [k]: v }))
 
   const setRecKind = (kind: RecKind) => {
@@ -46,6 +47,8 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
 
   const save = () => {
     if (!a.name.trim()) return setError('Skriv ett namn.')
+    if (!(Number(minutesText) > 0)) return setError('Skriv hur många minuter det tar.')
+    if (a.recurrence.kind === 'interval' && !(a.recurrence.days > 0)) return setError('Skriv hur många dagar det ska gå mellan gångerna.')
     if (a.priority === 1 && !a.time) return setError('Prioritet 1 behöver ett klockslag.')
     if (a.recurrence.kind === 'weekdays' && a.recurrence.days.length === 0) return setError('Välj minst en veckodag.')
     const clean: Activity = { ...a, name: a.name.trim(), steps: a.steps.filter((s) => s.text.trim()) }
@@ -104,7 +107,11 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
 
       <fieldset>
         <legend>3. Hur lång tid tar det?</legend>
-        <label>Beräknad tid (minuter)<input type="number" min={1} value={a.minutes} onChange={(e) => set('minutes', Number(e.target.value) || 1)} /></label>
+        <label>Beräknad tid (minuter)<input type="number" inputMode="numeric" min={1} value={minutesText} onChange={(e) => {
+          setMinutesText(e.target.value)
+          const m = Number(e.target.value)
+          if (m > 0) set('minutes', m)
+        }} /></label>
         <p className="muted small">Räkna bara tiden Axel själv arbetar. Väntetid läggs på stegen nedan.</p>
       </fieldset>
 
@@ -117,7 +124,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
             <label className="grow">Slutar kl.
               <input type="time" value={endTime(a.time, a.minutes)} onChange={(e) => {
                 const m = toMin(e.target.value) - toMin(a.time!)
-                if (m > 0) set('minutes', m)
+                if (m > 0) { set('minutes', m); setMinutesText(String(m)) }
               }} />
             </label>
           )}
@@ -150,7 +157,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
         )}
         {a.recurrence.kind === 'interval' && (
           <label>Var
-            <input type="number" min={1} value={a.recurrence.days} onChange={(e) => set('recurrence', { kind: 'interval', days: Number(e.target.value) || 1 })} /> dag
+            <input type="number" inputMode="numeric" min={1} value={a.recurrence.days || ''} onChange={(e) => set('recurrence', { kind: 'interval', days: Number(e.target.value) || 0 })} /> dag
           </label>
         )}
         <div className="radio">
