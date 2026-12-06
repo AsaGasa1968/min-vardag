@@ -87,14 +87,15 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
 
       <section>
         <h2>Inställningar</h2>
-        <label>Lagom mycket per dag (minuter)
-          <input type="number" min={15} step={15} value={state.settings.dailyMinutes}
-            onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dailyMinutes: Number(e.target.value) || 60 } }))} />
-        </label>
         <label>Dagen börjar kl.
           <input type="time" value={state.settings.dayStart ?? '09:00'}
             onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dayStart: e.target.value || '09:00' } }))} />
         </label>
+        <label>Dagen slutar kl.
+          <input type="time" value={state.settings.dayEnd ?? '21:00'}
+            onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dayEnd: e.target.value || '21:00' } }))} />
+        </label>
+        <p className="muted small">Uppgifterna läggs i den lediga tiden mellan de här klockslagen, runt de fasta aktiviteterna.</p>
       </section>
     </>
   )

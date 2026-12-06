@@ -131,7 +131,9 @@ function isUrgent(i: Instance, day: string): boolean {
  * 4. Vid samma prioritet: den som väntat längst först.
  * 5. Det som inte får plats flyttas fram.
  */
-export function plan(state: State, today: string, days = HORIZON_DAYS, person?: string): DayPlan[] {
+export function plan(state: State, today: string, days = HORIZON_DAYS, person?: string, nowMin?: number): DayPlan[] {
+  const dayStart = toMin(state.settings.dayStart ?? '09:00')
+  const dayEnd = toMin(state.settings.dayEnd ?? '21:00')
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   const pool = state.instances.filter((i) => {
     const a = actById.get(i.activityId)
@@ -144,8 +146,8 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
     const fixed = pool
       .filter((i) => actById.get(i.activityId)!.priority === 1 && i.date === day)
       .sort((x, y) => (actById.get(x.activityId)!.time ?? '').localeCompare(actById.get(y.activityId)!.time ?? ''))
-    // Fasta aktiviteter (som SBH eller kören) räknas inte in i "lagom mycket per dag";
-    // den gränsen gäller bara uppgifterna. Tiderna går ändå runt dem i dagsplaneringen.
+    // Uppgifterna får plats i den lediga tiden mellan dagens början och slut, runt de fasta aktiviteterna.
+    const startMin = n === 0 && nowMin !== undefined ? Math.max(dayStart, nowMin) : dayStart
     let used = 0
     const items: PlannedItem[] = fixed.map((i) => ({ instance: i, activity: actById.get(i.activityId)!, fixed: true, urgent: false }))
     const candidates = pool
@@ -172,11 +174,13 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
     for (const i of candidates) {
       const a = actById.get(i.activityId)!
       const urgent = isUrgent(i, day)
-      const fits = used + a.minutes <= state.settings.dailyMinutes
+      const candidate: PlannedItem = { instance: i, activity: a, fixed: false, urgent }
+      const placed = timeline([...items, candidate], startMin).find((x) => x.item === candidate)!
+      const fits = placed.end <= dayEnd
       // Brådskande tas alltid med. Annars i tur och ordning tills dagen är full;
       // en ensam lång uppgift får ändå plats om dagen annars är tom.
       if (urgent || fits || taken === 0) {
-        items.push({ instance: i, activity: a, fixed: false, urgent })
+        items.push(candidate)
         assigned.add(i.id)
         used += a.minutes
         taken++
@@ -215,7 +219,7 @@ export interface Slot {
   end: number
 }
 
-const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+function toMin(t: string) { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 export const fmtMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 /**

@@ -55,8 +55,10 @@ export interface Instance {
 }
 
 export interface Settings {
-  dailyMinutes: number
+  dailyMinutes?: number // används inte längre
   dayStart?: string // HH:MM, när dagen börjar
+  dayEnd?: string // HH:MM, när dagen slutar
+  migrations?: string[]
   pin?: string
   categories: string[]
   people: string[]

@@ -6,8 +6,9 @@ const base = (over: Partial<Activity>): Activity => ({
   id: over.name!, name: over.name!, category: 'Hem', person: 'Axel', priority: 3, minutes: 30,
   startDate: '2026-12-09', recurrence: { kind: 'none' }, steps: [], ...over,
 })
-const state = (activities: Activity[], dailyMinutes = 60): State => ({
-  activities, instances: [], settings: { dailyMinutes, categories: [], people: ['Axel'] },
+// dayEnd styr hur mycket som får plats: uppgifterna läggs från 09:00 med 10 minuters paus.
+const state = (activities: Activity[], dayEnd = '21:00'): State => ({
+  activities, instances: [], settings: { dayStart: '09:00', dayEnd, categories: [], people: ['Axel'] },
 })
 const names = (s: State, day: string) => plan(s, day, 3)[0].items.map((i) => i.activity.name)
 
@@ -19,7 +20,7 @@ describe('planeringsmotorn', () => {
       base({ name: 'Tvätta', priority: 2, minutes: 15 }),
       base({ name: 'Dammsuga', priority: 4 }),
       base({ name: 'Diska', priority: 2, startDate: '2026-12-10' }),
-    ], 45), '2026-12-09')
+    ], '09:55'), '2026-12-09')
     expect(names(s, '2026-12-09')).toEqual(['Handla', 'Tvätta'])
     s = refresh(s, '2026-12-09')
     s.instances = s.instances.map((i) => (i.activityId === 'Handla' ? { ...i, status: 'done' } : i))
@@ -33,7 +34,7 @@ describe('planeringsmotorn', () => {
       base({ name: 'Tandläkare', priority: 1, time: '14:00', minutes: 60 }),
       base({ name: 'Handla', priority: 2 }),
       base({ name: 'Dammtorka', priority: 5, minutes: 20 }),
-    ], 40), '2026-12-09')
+    ], '09:45'), '2026-12-09')
     const p = plan(s, '2026-12-09', 2)
     expect(p[0].items.map((i) => i.activity.name)).toEqual(['Tandläkare', 'Handla'])
     expect(p[1].items.map((i) => i.activity.name)).toEqual(['Dammtorka'])
@@ -43,7 +44,7 @@ describe('planeringsmotorn', () => {
     const s = generate(state([
       base({ name: 'Handla', priority: 2 }),
       base({ name: 'Arbetskläder', priority: 4, deadline: { date: '2026-12-10' } }),
-    ], 30), '2026-12-09')
+    ], '09:30'), '2026-12-09')
     expect(names(s, '2026-12-09')).toEqual(['Arbetskläder'])
   })
 
@@ -77,7 +78,7 @@ describe('dagsplanering med tider', () => {
       base({ name: 'Tandläkare', priority: 1, time: '10:00', minutes: 60 }),
       base({ name: 'Handla', priority: 2, minutes: 45 }),
       base({ name: 'Städa', priority: 3, minutes: 30 }),
-    ], 300), '2026-12-09')
+    ], '21:00'), '2026-12-09')
     const t = timeline(plan(s, '2026-12-09', 1)[0].items, 9 * 60)
     expect(t.map((x) => [x.item.activity.name, x.start])).toEqual([
       ['Handla', 540], ['Tandläkare', 600], ['Städa', 670],

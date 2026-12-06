@@ -59,7 +59,8 @@ export function seedState(): State {
     activities: acts,
     instances: [],
     settings: {
-      dailyMinutes: 90,
+      dayStart: '09:00',
+      dayEnd: '21:00',
       categories: ['Hem', 'Mat', 'Personligt', 'Arbete', 'Fritid', 'Ärenden'],
       people: ['Axel', 'Åsa'],
     },
@@ -67,3 +68,38 @@ export function seedState(): State {
 }
 
 export const newId = id
+
+/**
+ * Engångsändringar som Claude lägger in åt Åsa i den delade planeringen.
+ * Varje ändring körs bara en gång (namnet sparas i settings.migrations).
+ */
+const MIGRATIONS: { name: string; apply: (s: State) => State }[] = [
+  {
+    name: 'sbh-mandagar',
+    apply: (s) =>
+      s.activities.some((a) => a.name.trim().toLowerCase() === 'sbh')
+        ? s
+        : {
+            ...s,
+            activities: [
+              ...s.activities,
+              {
+                id: id(), name: 'SBH', category: 'Personligt', person: 'Axel', priority: 1, minutes: 300,
+                startDate: '2026-12-07', time: '09:00', recurrence: { kind: 'weekly' }, steps: [],
+              },
+            ],
+          },
+  },
+]
+
+export function migrate(s: State): { state: State; changed: boolean } {
+  const done = new Set(s.settings.migrations ?? [])
+  let out = s
+  for (const m of MIGRATIONS) {
+    if (done.has(m.name)) continue
+    out = m.apply(out)
+    done.add(m.name)
+  }
+  const changed = out !== s || done.size !== (s.settings.migrations ?? []).length
+  return { state: changed ? { ...out, settings: { ...out.settings, migrations: [...done] } } : s, changed }
+}

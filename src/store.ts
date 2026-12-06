@@ -3,7 +3,7 @@ import type { User } from 'firebase/auth'
 import type { State } from './types'
 import { refresh } from './engine'
 import { addDays, toDay } from './dates'
-import { seedState } from './seed'
+import { migrate, seedState } from './seed'
 import { saveState, watchState, watchUser } from './firebase'
 
 const CACHE = 'axel-app-state-v1'
@@ -32,7 +32,7 @@ export function useStore() {
   const [today, setToday] = useState(() => toDay(new Date()))
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<SyncStatus>(DEMO ? 'ready' : 'loading')
-  const [state, setState] = useState<State>(() => refresh(cached() ?? seedState(), toDay(new Date())))
+  const [state, setState] = useState<State>(() => refresh(migrate(cached() ?? seedState()).state, toDay(new Date())))
   const fromServer = useRef(false)
   const loaded = useRef(false)
 
@@ -46,11 +46,16 @@ export function useStore() {
       (remote) => {
         const d = toDay(new Date())
         if (remote) {
-          fromServer.current = true
-          setState(refresh(remote, d))
+          const m = migrate(remote)
+          if (m.changed) {
+            saveState(refresh(m.state, d)) // sparas, och kommer tillbaka hit som en uppdatering
+          } else {
+            fromServer.current = true
+            setState(refresh(remote, d))
+          }
         } else {
           // Första gången: lägg upp det som finns i telefonen (eller exemplen).
-          saveState(refresh(cached() ?? seedState(), d))
+          saveState(refresh(migrate(cached() ?? seedState()).state, d))
         }
         loaded.current = true
         setStatus('ready')

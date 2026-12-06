@@ -4,6 +4,7 @@ import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
 import { PRIO, go } from './common'
 
+const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
 const toMinutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 
 interface Props {
@@ -18,7 +19,7 @@ export function Today({ state, today, person, date, update }: Props) {
   const shown = date ?? today
   const offset = diffDays(shown, today)
   const isToday = offset === 0
-  const day = offset >= 0 && offset < HORIZON_DAYS ? plan(state, today, offset + 1, person)[offset] : { date: shown, items: [], minutes: 0 }
+  const day = offset >= 0 && offset < HORIZON_DAYS ? plan(state, today, offset + 1, person, nowMinutes())[offset] : { date: shown, items: [], minutes: 0 }
   const rest = day.items.filter((i) => !i.fixed)
   const now = isToday ? rest[0] : undefined
   const actById = new Map(state.activities.map((a) => [a.id, a]))

@@ -14,7 +14,7 @@ interface Props {
 
 export function Week({ state, today, person, week }: Props) {
   const monday = week ?? startOfWeek(today)
-  const plans = plan(state, today, HORIZON_DAYS, person)
+  const plans = plan(state, today, HORIZON_DAYS, person, new Date().getHours() * 60 + new Date().getMinutes())
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   const thisMonday = startOfWeek(today)
   const weekOffset = diffDays(monday, thisMonday) / 7
