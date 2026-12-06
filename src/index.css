@@ -114,3 +114,13 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .day-time { display: flex; flex-direction: column; width: 56px; }
 .day-end { font-size: .8rem; opacity: .75; font-weight: 400; }
 .week-time { width: 104px; }
+/* Prioritet visas med färgad prick i stället för färgkant och text. */
+.day-name, .now-card { border-left-color: transparent !important; border-left-width: 0 !important; }
+.now-card { border-left-width: 3px !important; border-left-color: var(--accent) !important; }
+.day-row.fixed .day-name { background: var(--card); }
+.day-row.fixed .day-time { color: var(--muted); }
+.week-items li { border-left-color: transparent !important; padding-left: 0; }
+.week-items li.fixed { color: inherit; }
+.day-name .dot, .week-items .dot { margin-right: 4px; }
+.now-name .dot { width: 18px; height: 18px; }
+.week-time { width: auto; min-width: 96px; white-space: nowrap; font-size: .9rem; margin-right: 6px; }

@@ -2,7 +2,7 @@ import type { State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
-import { PRIO, go } from './common'
+import { PRIO, PrioDot, go } from './common'
 
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
 const toMinutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
@@ -98,7 +98,7 @@ export function Today({ state, today, person, date, update }: Props) {
                     <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                     <div className="now-card">
                       <span className="now-label">Nu</span>
-                      <span className="now-name">{a.name}</span>
+                      <span className="now-name"><PrioDot p={a.priority} /> {a.name}</span>
                       <span className="muted">
                         {item.instance.deadline && `Måste vara klar ${relativeDay(item.instance.deadline.date, today)}${item.instance.deadline.time ? ' ' + item.instance.deadline.time : ''}`}
                         {item.instance.date < today && `${item.instance.deadline ? ' · ' : ''}Uppskjuten från ${relativeDay(item.instance.date, today)}`}
@@ -114,8 +114,7 @@ export function Today({ state, today, person, date, update }: Props) {
                 <li key={item.instance.id} className={cls}>
                   <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                   <button className="day-name" onClick={() => go(`/a/${item.instance.id}`)}>
-                    {item.fixed && <strong className="must-tag">Måste göras </strong>}
-                    {a.name}
+                    <PrioDot p={a.priority} /> {a.name}
                   </button>
                 </li>
               )
