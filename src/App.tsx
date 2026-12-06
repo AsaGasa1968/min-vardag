@@ -7,6 +7,7 @@ import { ActivityView } from './ui/ActivityView'
 import { ActivityForm } from './ui/ActivityForm'
 import { Admin, Pin } from './ui/Admin'
 import { go } from './ui/common'
+import { Login } from './ui/Login'
 
 function useRoute() {
   const [hash, setHash] = useState(() => location.hash.slice(1) || '/')
@@ -19,7 +20,7 @@ function useRoute() {
 }
 
 export default function App() {
-  const { state, today, update } = useStore()
+  const { state, today, update, user, status } = useStore()
   const route = useRoute()
   const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('asa') === '1')
 
@@ -45,6 +46,8 @@ export default function App() {
       }
     }
   }, [state, today])
+
+  if (status === 'signed-out' || status === 'denied' || (status === 'loading' && !user)) return <Login status={status} user={user} />
 
   const [first, second, third] = route
   if (first === 'a' && second) return <ActivityView state={state} today={today} instanceId={decodeURIComponent(second)} update={update} />

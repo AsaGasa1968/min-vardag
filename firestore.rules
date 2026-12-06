@@ -1,0 +1,17 @@
+rules_version = '2';
+// Bara de här Google-kontona får läsa och ändra Axels planering.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function familj() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'ASA_EPOST',
+          'AXEL_EPOST'
+        ];
+    }
+    match /familj/{docId} {
+      allow read, write: if familj();
+    }
+  }
+}
