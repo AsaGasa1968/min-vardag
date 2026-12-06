@@ -3,6 +3,7 @@ import { useStore } from './store'
 import { plan } from './engine'
 import { schedule } from './notify'
 import { Today } from './ui/Today'
+import { Week } from './ui/Week'
 import { ActivityView } from './ui/ActivityView'
 import { ActivityForm } from './ui/ActivityForm'
 import { Admin, Pin } from './ui/Admin'
@@ -58,10 +59,17 @@ export default function App() {
     if (second === 'kopiera' && third) return <ActivityForm key={'k' + third} state={state} today={today} copyFrom={third} update={update} />
     return <Admin state={state} today={today} tab={second === 'alla' ? 'alla' : 'oversikt'} update={update} />
   }
+  const tab = first === 'vecka' ? 'vecka' : 'idag'
   return (
     <>
-      <Today state={state} today={today} person="Axel" update={update} />
+      {first === 'vecka'
+        ? <Week state={state} today={today} person="Axel" week={second} />
+        : <Today key={second ?? 'idag'} state={state} today={today} person="Axel" date={first === 'dag' ? second : undefined} update={update} />}
       <footer className="footer"><button className="link small" onClick={() => go('/asa')}>Åsas del</button></footer>
+      <nav className="tabbar">
+        <button className={tab === 'idag' ? 'on' : ''} onClick={() => go('/')}>Dag</button>
+        <button className={tab === 'vecka' ? 'on' : ''} onClick={() => go('/vecka')}>Vecka</button>
+      </nav>
     </>
   )
 }

@@ -91,3 +91,23 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .now-card .now-name { font-size: 1.6rem; font-weight: 800; }
 .is-now .day-time { color: var(--accent); font-weight: 800; }
 .now-card .btn { white-space: nowrap; }
+.day-nav { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.day-title { flex: 1; text-align: center; }
+.day-title h1 { margin: 4px 0; font-size: 1.4rem; }
+.nav-arrow { width: 48px; height: 48px; flex: none; border-radius: 50%; border: 0; background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / .12); font-size: 1.8rem; line-height: 1; cursor: pointer; color: var(--accent); }
+.nav-arrow:disabled { opacity: .3; cursor: default; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid #e4e7ec; z-index: 5; }
+.tabbar button { flex: 1; padding: 14px; border: 0; background: none; font-size: 1rem; cursor: pointer; color: var(--muted); }
+.tabbar button.on { color: var(--accent); font-weight: 800; box-shadow: inset 0 3px 0 var(--accent); }
+.footer { padding-bottom: 80px; }
+.week-day { background: var(--card); border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+.week-day.is-today { border: 3px solid var(--accent); }
+.week-day.past { opacity: .6; }
+.week-head { display: flex; gap: 8px; align-items: center; width: 100%; background: none; border: 0; padding: 4px 0; font-weight: 800; font-size: 1.05rem; cursor: pointer; text-align: left; }
+.today-tag { background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .75rem; }
+.week-items { list-style: none; padding: 0; margin: 4px 0; }
+.week-items li { padding: 6px 0 6px 10px; border-left: 4px solid transparent; margin: 3px 0; }
+.week-items li.p1-bar { border-left-color: var(--p1); } .week-items li.p2-bar { border-left-color: var(--p2); } .week-items li.p3-bar { border-left-color: var(--p3); } .week-items li.p4-bar { border-left-color: var(--p4); } .week-items li.p5-bar { border-left-color: var(--p5); }
+.week-items li.fixed { font-weight: 700; color: var(--p1); }
+.week-items li.done { text-decoration: line-through; color: var(--muted); }
+.week-time { display: inline-block; width: 60px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }

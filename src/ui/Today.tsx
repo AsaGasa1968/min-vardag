@@ -1,5 +1,6 @@
 import type { State } from '../types'
-import { addDays, longDate, relativeDay } from '../dates'
+import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
+import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
 import { PRIO, go } from './common'
 
@@ -9,16 +10,20 @@ interface Props {
   state: State
   today: string
   person: string
+  date?: string
   update: (fn: (s: State) => State) => void
 }
 
-export function Today({ state, today, person, update }: Props) {
-  const day = plan(state, today, 1, person)[0]
+export function Today({ state, today, person, date, update }: Props) {
+  const shown = date ?? today
+  const offset = diffDays(shown, today)
+  const isToday = offset === 0
+  const day = offset >= 0 && offset < HORIZON_DAYS ? plan(state, today, offset + 1, person)[offset] : { date: shown, items: [], minutes: 0 }
   const rest = day.items.filter((i) => !i.fixed)
-  const now = rest[0]
+  const now = isToday ? rest[0] : undefined
   const actById = new Map(state.activities.map((a) => [a.id, a]))
-  const done = state.instances.filter((i) => i.status === 'done' && i.doneAt?.startsWith(today) && actById.get(i.activityId)?.person === person)
-  const attention = needsAttention(state).filter((i) => actById.get(i.activityId)?.person === person)
+  const done = state.instances.filter((i) => i.status === 'done' && i.doneAt && toDay(new Date(i.doneAt)) === shown && actById.get(i.activityId)?.person === person)
+  const attention = isToday ? needsAttention(state).filter((i) => actById.get(i.activityId)?.person === person) : []
 
   const notToday = (id: string) =>
     update((s) => ({
@@ -32,7 +37,14 @@ export function Today({ state, today, person, update }: Props) {
 
   return (
     <div className="screen">
-      <h1 className="date">{longDate(today)}</h1>
+      <div className="day-nav">
+        <button className="nav-arrow" aria-label="Föregående dag" onClick={() => go(offset - 1 === 0 ? '/' : `/dag/${addDays(shown, -1)}`)} disabled={offset <= -7}>‹</button>
+        <div className="day-title">
+          <h1 className="date">{longDate(shown)}</h1>
+          {!isToday && <button className="link small" onClick={() => go('/')}>Tillbaka till idag</button>}
+        </div>
+        <button className="nav-arrow" aria-label="Nästa dag" onClick={() => go(offset + 1 === 0 ? '/' : `/dag/${addDays(shown, 1)}`)} disabled={offset >= HORIZON_DAYS - 1}>›</button>
+      </div>
 
       {attention.map((i) => {
         const a = actById.get(i.activityId)!
@@ -52,7 +64,8 @@ export function Today({ state, today, person, update }: Props) {
 
       {(() => {
         const nowDate = new Date()
-        const startMin = Math.max(toMinutes(state.settings.dayStart ?? '09:00'), nowDate.getHours() * 60 + nowDate.getMinutes())
+        const dayStart = toMinutes(state.settings.dayStart ?? '09:00')
+        const startMin = isToday ? Math.max(dayStart, nowDate.getHours() * 60 + nowDate.getMinutes()) : dayStart
         const slots = timeline(day.items, startMin)
         const doneRows = done.map((i) => {
           const d = new Date(i.doneAt!)
@@ -63,7 +76,7 @@ export function Today({ state, today, person, update }: Props) {
           ...slots.map((slot) => ({ kind: 'slot' as const, start: slot.start, slot })),
           ...doneRows.map((d) => ({ kind: 'done' as const, ...d })),
         ].sort((a, b) => a.start - b.start)
-        if (rows.length === 0) return <p className="card">Inget planerat idag. Njut av dagen!</p>
+        if (rows.length === 0) return <p className="card">{isToday ? 'Inget planerat idag. Njut av dagen!' : offset < 0 ? 'Inget blev avbockat den här dagen.' : 'Inget planerat den här dagen.'}</p>
         return (
           <ol className="day">
             {rows.map((r) => {
