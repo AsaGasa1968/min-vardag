@@ -33,7 +33,7 @@ describe('planeringsmotorn', () => {
       base({ name: 'Tandläkare', priority: 1, time: '14:00', minutes: 60 }),
       base({ name: 'Handla', priority: 2 }),
       base({ name: 'Dammtorka', priority: 5, minutes: 20 }),
-    ], 90), '2026-12-09')
+    ], 40), '2026-12-09')
     const p = plan(s, '2026-12-09', 2)
     expect(p[0].items.map((i) => i.activity.name)).toEqual(['Tandläkare', 'Handla'])
     expect(p[1].items.map((i) => i.activity.name)).toEqual(['Dammtorka'])

@@ -103,7 +103,7 @@ export function Today({ state, today, person, update }: Props) {
                   <button className="day-name" onClick={() => go(`/a/${item.instance.id}`)}>
                     {item.fixed && <strong className="must-tag">Måste göras </strong>}
                     {a.name}
-                    <span className="muted small"> · {a.minutes} min</span>
+                    <span className="muted small"> · {item.fixed ? `till ${fmtMin(end)}` : `${a.minutes} min`}</span>
                   </button>
                 </li>
               )

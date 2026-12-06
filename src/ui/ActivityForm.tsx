@@ -14,6 +14,12 @@ interface Props {
 
 type RecKind = Recurrence['kind']
 
+const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+const endTime = (start: string, minutes: number) => {
+  const e = toMin(start) + minutes
+  return `${String(Math.floor(e / 60) % 24).padStart(2, '0')}:${String(e % 60).padStart(2, '0')}`
+}
+
 export function ActivityForm({ state, today, activityId, copyFrom, update }: Props) {
   const existing = state.activities.find((a) => a.id === (activityId ?? copyFrom))
   const [a, setA] = useState<Activity>(() =>
@@ -105,7 +111,17 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
       <fieldset>
         <legend>4. När ska det göras?</legend>
         <label>Datum (tidigast)<input type="date" value={a.startDate} onChange={(e) => set('startDate', e.target.value)} /></label>
-        <label>Klockslag{a.priority === 1 ? '' : ' (valfritt)'}<input type="time" value={a.time ?? ''} onChange={(e) => set('time', e.target.value || undefined)} /></label>
+        <div className="row">
+          <label className="grow">Börjar kl.{a.priority === 1 ? '' : ' (valfritt)'}<input type="time" value={a.time ?? ''} onChange={(e) => set('time', e.target.value || undefined)} /></label>
+          {a.time && (
+            <label className="grow">Slutar kl.
+              <input type="time" value={endTime(a.time, a.minutes)} onChange={(e) => {
+                const m = toMin(e.target.value) - toMin(a.time!)
+                if (m > 0) set('minutes', m)
+              }} />
+            </label>
+          )}
+        </div>
         <label>Återkommer
           <select value={a.recurrence.kind} onChange={(e) => setRecKind(e.target.value as RecKind)}>
             <option value="none">Inte återkommande</option>

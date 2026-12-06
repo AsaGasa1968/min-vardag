@@ -1,7 +1,12 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute } from 'workbox-precaching'
+import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
+import { clientsClaim } from 'workbox-core'
 declare const self: ServiceWorkerGlobalScope
 
+// Nya versioner tar över direkt, så att man inte behöver stänga appen.
+self.skipWaiting()
+clientsClaim()
+cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 
 // Tryck på en påminnelse öppnar rätt aktivitet.

@@ -144,7 +144,9 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
     const fixed = pool
       .filter((i) => actById.get(i.activityId)!.priority === 1 && i.date === day)
       .sort((x, y) => (actById.get(x.activityId)!.time ?? '').localeCompare(actById.get(y.activityId)!.time ?? ''))
-    let used = fixed.reduce((s, i) => s + actById.get(i.activityId)!.minutes, 0)
+    // Fasta aktiviteter (som SBH eller kören) räknas inte in i "lagom mycket per dag";
+    // den gränsen gäller bara uppgifterna. Tiderna går ändå runt dem i dagsplaneringen.
+    let used = 0
     const items: PlannedItem[] = fixed.map((i) => ({ instance: i, activity: actById.get(i.activityId)!, fixed: true, urgent: false }))
     const candidates = pool
       .filter((i) => {
