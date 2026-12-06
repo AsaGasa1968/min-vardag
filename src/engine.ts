@@ -206,3 +206,36 @@ export function needsAttention(state: State): Instance[] {
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   return state.instances.filter((i) => i.status === 'open' && i.moves >= 2 && actById.get(i.activityId)?.priority !== 1)
 }
+
+export interface Slot {
+  item: PlannedItem
+  start: number // minuter efter midnatt
+  end: number
+}
+
+const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+export const fmtMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/**
+ * Lägger ut dagens uppgifter på klockan, som i en almanacka.
+ * Prioritet 1 ligger på sin tid; övriga läggs i ordning i luckorna, med 10 minuters paus emellan.
+ */
+export function timeline(items: PlannedItem[], startMin: number, pause = 10): Slot[] {
+  const fixed = items
+    .filter((i) => i.fixed && i.activity.time)
+    .map((i) => ({ item: i, start: toMin(i.activity.time!), end: toMin(i.activity.time!) + i.activity.minutes }))
+    .sort((a, b) => a.start - b.start)
+  const slots: Slot[] = [...fixed]
+  let cursor = Math.ceil(startMin / 5) * 5
+  for (const it of items.filter((i) => !i.fixed)) {
+    for (;;) {
+      const end = cursor + it.activity.minutes
+      const clash = fixed.find((f) => cursor < f.end + pause && end + pause > f.start)
+      if (!clash) break
+      cursor = clash.end + pause
+    }
+    slots.push({ item: it, start: cursor, end: cursor + it.activity.minutes })
+    cursor += it.activity.minutes + pause
+  }
+  return slots.sort((a, b) => a.start - b.start)
+}

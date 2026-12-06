@@ -1,7 +1,9 @@
 import type { State } from '../types'
 import { addDays, longDate, relativeDay } from '../dates'
-import { needsAttention, plan } from '../engine'
-import { PrioDot, go } from './common'
+import { fmtMin, needsAttention, plan, timeline } from '../engine'
+import { PRIO, go } from './common'
+
+const toMinutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 
 interface Props {
   state: State
@@ -12,10 +14,8 @@ interface Props {
 
 export function Today({ state, today, person, update }: Props) {
   const day = plan(state, today, 1, person)[0]
-  const fixed = day.items.filter((i) => i.fixed)
   const rest = day.items.filter((i) => !i.fixed)
   const now = rest[0]
-  const later = rest.slice(1)
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   const done = state.instances.filter((i) => i.status === 'done' && i.doneAt?.startsWith(today) && actById.get(i.activityId)?.person === person)
   const attention = needsAttention(state).filter((i) => actById.get(i.activityId)?.person === person)
@@ -50,63 +50,67 @@ export function Today({ state, today, person, update }: Props) {
         )
       })}
 
-      {fixed.length > 0 && (
-        <section className="must">
-          <h2>Måste göras idag</h2>
-          {fixed.map((it) => (
-            <button key={it.instance.id} className="must-item" onClick={() => go(`/a/${it.instance.id}`)}>
-              <span className="time">{it.activity.time}</span> {it.activity.name}
-            </button>
-          ))}
-        </section>
-      )}
-
-      {now ? (
-        <section className="card now">
-          <h2>Nu</h2>
-          <p className="now-name"><PrioDot p={now.activity.priority} /> {now.activity.name}</p>
-          <p className="muted">
-            Cirka {now.activity.minutes} min
-            {now.instance.deadline && ` · Måste vara klar ${relativeDay(now.instance.deadline.date, today)}${now.instance.deadline.time ? ' ' + now.instance.deadline.time : ''}`}
-            {now.instance.date < today && ` · Uppskjuten från ${relativeDay(now.instance.date, today)}`}
-          </p>
-          <div className="row">
-            <button className="btn big go" onClick={() => go(`/a/${now.instance.id}`)}>Börja</button>
-            <button className="btn ghost big" onClick={() => notToday(now.instance.id)}>Inte idag</button>
-          </div>
-        </section>
-      ) : (
-        <section className="card now"><h2>Nu</h2><p>Inget mer att göra idag. Bra jobbat!</p></section>
-      )}
-
-      {later.length > 0 && (
-        <section>
-          <h2>Resten av dagen</h2>
-          <ul className="list">
-            {later.map((it) => (
-              <li key={it.instance.id}>
-                <button className="item" onClick={() => go(`/a/${it.instance.id}`)}>
-                  <PrioDot p={it.activity.priority} />
-                  <span className="grow">
-                    {it.activity.name}
-                    {it.instance.date < today && <span className="muted small"> · uppskjuten från {relativeDay(it.instance.date, today)}</span>}
-                  </span>
-                  <span className="muted small">{it.activity.minutes} min</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {done.length > 0 && (
-        <section>
-          <h2>Klart idag</h2>
-          <ul className="list done">
-            {done.map((i) => <li key={i.id} className="item">✓ {actById.get(i.activityId)?.name}</li>)}
-          </ul>
-        </section>
-      )}
+      {(() => {
+        const nowDate = new Date()
+        const startMin = Math.max(toMinutes(state.settings.dayStart ?? '09:00'), nowDate.getHours() * 60 + nowDate.getMinutes())
+        const slots = timeline(day.items, startMin)
+        const doneRows = done.map((i) => {
+          const d = new Date(i.doneAt!)
+          return { key: i.id, start: d.getHours() * 60 + d.getMinutes(), name: actById.get(i.activityId)?.name ?? '' }
+        })
+        type Row = { kind: 'slot'; start: number; slot: (typeof slots)[number] } | { kind: 'done'; start: number; key: string; name: string }
+        const rows: Row[] = [
+          ...slots.map((slot) => ({ kind: 'slot' as const, start: slot.start, slot })),
+          ...doneRows.map((d) => ({ kind: 'done' as const, ...d })),
+        ].sort((a, b) => a.start - b.start)
+        if (rows.length === 0) return <p className="card">Inget planerat idag. Njut av dagen!</p>
+        return (
+          <ol className="day">
+            {rows.map((r) => {
+              if (r.kind === 'done')
+                return (
+                  <li key={r.key} className="day-row done">
+                    <span className="day-time">{fmtMin(r.start)}</span>
+                    <span className="day-name">✓ {r.name}</span>
+                  </li>
+                )
+              const { item, start, end } = r.slot
+              const a = item.activity
+              const isNow = now && item.instance.id === now.instance.id
+              const cls = `day-row ${item.fixed ? 'fixed' : ''} ${isNow ? 'is-now' : ''} ${PRIO[a.priority].cls}-bar`
+              if (isNow)
+                return (
+                  <li key={item.instance.id} className={cls}>
+                    <span className="day-time">{fmtMin(start)}</span>
+                    <div className="now-card">
+                      <span className="now-label">Nu</span>
+                      <span className="now-name">{a.name}</span>
+                      <span className="muted">
+                        Cirka {a.minutes} min, till {fmtMin(end)}
+                        {item.instance.deadline && ` · Måste vara klar ${relativeDay(item.instance.deadline.date, today)}${item.instance.deadline.time ? ' ' + item.instance.deadline.time : ''}`}
+                        {item.instance.date < today && ` · Uppskjuten från ${relativeDay(item.instance.date, today)}`}
+                      </span>
+                      <div className="row">
+                        <button className="btn big go" onClick={() => go(`/a/${item.instance.id}`)}>Börja</button>
+                        <button className="btn ghost big" onClick={() => notToday(item.instance.id)}>Inte idag</button>
+                      </div>
+                    </div>
+                  </li>
+                )
+              return (
+                <li key={item.instance.id} className={cls}>
+                  <span className="day-time">{fmtMin(start)}</span>
+                  <button className="day-name" onClick={() => go(`/a/${item.instance.id}`)}>
+                    {item.fixed && <strong className="must-tag">Måste göras </strong>}
+                    {a.name}
+                    <span className="muted small"> · {a.minutes} min</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        )
+      })()}
     </div>
   )
 }

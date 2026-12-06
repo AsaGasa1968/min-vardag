@@ -56,6 +56,7 @@ export interface Instance {
 
 export interface Settings {
   dailyMinutes: number
+  dayStart?: string // HH:MM, när dagen börjar
   pin?: string
   categories: string[]
   people: string[]

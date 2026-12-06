@@ -76,3 +76,18 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .form .row input { min-width: 0; }
 .form .row .btn { flex: none; white-space: nowrap; }
 .btn.go { background: #079455; }
+.day { list-style: none; padding: 0; margin: 8px 0; }
+.day-row { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; }
+.day-time { width: 52px; flex: none; font-variant-numeric: tabular-nums; color: var(--muted); padding-top: 14px; font-size: .95rem; }
+.day-name { flex: 1; text-align: left; background: var(--card); border: 0; border-left: 6px solid var(--p5); border-radius: 12px; padding: 14px; cursor: pointer; font: inherit; }
+.p1-bar .day-name, .p1-bar .now-card { border-left-color: var(--p1); } .p2-bar .day-name, .p2-bar .now-card { border-left-color: var(--p2); }
+.p3-bar .day-name, .p3-bar .now-card { border-left-color: var(--p3); } .p4-bar .day-name, .p4-bar .now-card { border-left-color: var(--p4); }
+.day-row.fixed .day-name { background: #fef3f2; font-weight: 700; }
+.day-row.fixed .day-time { color: var(--p1); font-weight: 700; }
+.must-tag { color: var(--p1); display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.day-row.done .day-name { opacity: .5; text-decoration: line-through; cursor: default; }
+.now-card { flex: 1; display: flex; flex-direction: column; gap: 6px; background: var(--card); border: 3px solid var(--accent); border-left-width: 8px; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgb(0 0 0 / .1); }
+.now-label { font-size: .85rem; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.now-card .now-name { font-size: 1.6rem; font-weight: 800; }
+.is-now .day-time { color: var(--accent); font-weight: 800; }
+.now-card .btn { white-space: nowrap; }

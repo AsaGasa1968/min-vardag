@@ -23,17 +23,20 @@ function prune(s: State, today: string): State {
   return { ...s, instances: s.instances.filter((i) => i.status === 'open' || i.date >= limit) }
 }
 
+// Bara för skärmbilder och tester: VITE_DEMO=1 kör utan inloggning, med data i telefonen.
+const DEMO = import.meta.env.VITE_DEMO === '1'
+
 export type SyncStatus = 'loading' | 'signed-out' | 'ready' | 'denied' | 'error'
 
 export function useStore() {
   const [today, setToday] = useState(() => toDay(new Date()))
   const [user, setUser] = useState<User | null>(null)
-  const [status, setStatus] = useState<SyncStatus>('loading')
+  const [status, setStatus] = useState<SyncStatus>(DEMO ? 'ready' : 'loading')
   const [state, setState] = useState<State>(() => refresh(cached() ?? seedState(), toDay(new Date())))
   const fromServer = useRef(false)
   const loaded = useRef(false)
 
-  useEffect(() => watchUser((u) => { setUser(u); if (!u) setStatus('signed-out') }), [])
+  useEffect(() => (DEMO ? undefined : watchUser((u) => { setUser(u); if (!u) setStatus('signed-out') })), [])
 
   useEffect(() => {
     if (!user) return

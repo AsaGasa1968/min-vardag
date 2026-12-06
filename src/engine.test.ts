@@ -69,3 +69,18 @@ describe('planeringsmotorn', () => {
     expect(s.instances.map((i) => i.date)).toEqual(['2026-12-09', '2026-12-16'])
   })
 })
+
+import { timeline } from './engine'
+describe('dagsplanering med tider', () => {
+  it('lägger uppgifter runt en fast tid', () => {
+    const s = generate(state([
+      base({ name: 'Tandläkare', priority: 1, time: '10:00', minutes: 60 }),
+      base({ name: 'Handla', priority: 2, minutes: 45 }),
+      base({ name: 'Städa', priority: 3, minutes: 30 }),
+    ], 300), '2026-12-09')
+    const t = timeline(plan(s, '2026-12-09', 1)[0].items, 9 * 60)
+    expect(t.map((x) => [x.item.activity.name, x.start])).toEqual([
+      ['Handla', 540], ['Tandläkare', 600], ['Städa', 670],
+    ])
+  })
+})

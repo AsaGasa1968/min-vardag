@@ -47,7 +47,7 @@ export default function App() {
     }
   }, [state, today])
 
-  if (status === 'signed-out' || status === 'denied' || (status === 'loading' && !user)) return <Login status={status} user={user} />
+  if (status !== 'ready' && (status === 'signed-out' || status === 'denied' || !user)) return <Login status={status} user={user} />
 
   const [first, second, third] = route
   if (first === 'a' && second) return <ActivityView state={state} today={today} instanceId={decodeURIComponent(second)} update={update} />

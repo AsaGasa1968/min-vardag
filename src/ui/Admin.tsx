@@ -91,6 +91,10 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
           <input type="number" min={15} step={15} value={state.settings.dailyMinutes}
             onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dailyMinutes: Number(e.target.value) || 60 } }))} />
         </label>
+        <label>Dagen börjar kl.
+          <input type="time" value={state.settings.dayStart ?? '09:00'}
+            onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dayStart: e.target.value || '09:00' } }))} />
+        </label>
       </section>
     </>
   )
