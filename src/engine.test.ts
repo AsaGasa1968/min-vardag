@@ -85,3 +85,17 @@ describe('dagsplanering med tider', () => {
     ])
   })
 })
+
+describe('önskat klockslag', () => {
+  it('lägger städa köket på kvällen när det har en tid', () => {
+    const s = generate(state([
+      base({ name: 'Laga middag', priority: 2, time: '17:00', minutes: 60 }),
+      base({ name: 'Städa köket', priority: 3, time: '18:00', minutes: 30 }),
+      base({ name: 'Dammsuga', priority: 4, minutes: 30 }),
+    ]), '2026-12-09')
+    const t = timeline(plan(s, '2026-12-09', 1)[0].items, 9 * 60)
+    expect(t.map((x) => [x.item.activity.name, x.start])).toEqual([
+      ['Dammsuga', 540], ['Laga middag', 1020], ['Städa köket', 1090],
+    ])
+  })
+})

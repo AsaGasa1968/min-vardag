@@ -227,21 +227,33 @@ export const fmtMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart
  * Prioritet 1 ligger på sin tid; övriga läggs i ordning i luckorna, med 10 minuters paus emellan.
  */
 export function timeline(items: PlannedItem[], startMin: number, pause = 10): Slot[] {
-  const fixed = items
+  const start0 = Math.ceil(startMin / 5) * 5
+  // 1. Prioritet 1 ligger alltid på sin tid.
+  const busy: Slot[] = items
     .filter((i) => i.fixed && i.activity.time)
     .map((i) => ({ item: i, start: toMin(i.activity.time!), end: toMin(i.activity.time!) + i.activity.minutes }))
-    .sort((a, b) => a.start - b.start)
-  const slots: Slot[] = [...fixed]
-  let cursor = Math.ceil(startMin / 5) * 5
-  for (const it of items.filter((i) => !i.fixed)) {
-    for (;;) {
-      const end = cursor + it.activity.minutes
-      const clash = fixed.find((f) => cursor < f.end + pause && end + pause > f.start)
-      if (!clash) break
-      cursor = clash.end + pause
+  const clashWith = (from: number, len: number) => busy.find((f) => from < f.end + pause && from + len + pause > f.start)
+  const firstFree = (from: number, len: number) => {
+    let c = from
+    for (let guard = 0; guard < 100; guard++) {
+      const clash = clashWith(c, len)
+      if (!clash) return c
+      c = clash.end + pause
     }
-    slots.push({ item: it, start: cursor, end: cursor + it.activity.minutes })
+    return c
+  }
+  // 2. Uppgifter med ett önskat klockslag (t.ex. städa köket 19:00) läggs så nära den tiden som möjligt.
+  const timed = items.filter((i) => !i.fixed && i.activity.time).sort((x, y) => toMin(x.activity.time!) - toMin(y.activity.time!))
+  for (const it of timed) {
+    const at = firstFree(Math.max(toMin(it.activity.time!), start0), it.activity.minutes)
+    busy.push({ item: it, start: at, end: at + it.activity.minutes })
+  }
+  // 3. Övriga uppgifter fyller luckorna i tur och ordning.
+  let cursor = start0
+  for (const it of items.filter((i) => !i.fixed && !i.activity.time)) {
+    cursor = firstFree(cursor, it.activity.minutes)
+    busy.push({ item: it, start: cursor, end: cursor + it.activity.minutes })
     cursor += it.activity.minutes + pause
   }
-  return slots.sort((a, b) => a.start - b.start)
+  return busy.sort((a, b) => a.start - b.start)
 }

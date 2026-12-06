@@ -112,7 +112,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
         <legend>4. När ska det göras?</legend>
         <label>Datum (tidigast)<input type="date" value={a.startDate} onChange={(e) => set('startDate', e.target.value)} /></label>
         <div className="row">
-          <label className="grow">Börjar kl.{a.priority === 1 ? '' : ' (valfritt)'}<input type="time" value={a.time ?? ''} onChange={(e) => set('time', e.target.value || undefined)} /></label>
+          <label className="grow">{a.priority === 1 ? 'Börjar kl.' : 'Helst kl. (valfritt)'}<input type="time" value={a.time ?? ''} onChange={(e) => set('time', e.target.value || undefined)} /></label>
           {a.time && (
             <label className="grow">Slutar kl.
               <input type="time" value={endTime(a.time, a.minutes)} onChange={(e) => {
@@ -122,6 +122,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
             </label>
           )}
         </div>
+        {a.priority !== 1 && <p className="muted small">Med ett klockslag läggs uppgiften på den tiden i dagen, till exempel städa köket efter middagen. Utan klockslag väljer appen tid.</p>}
         <label>Återkommer
           <select value={a.recurrence.kind} onChange={(e) => setRecKind(e.target.value as RecKind)}>
             <option value="none">Inte återkommande</option>
