@@ -34,7 +34,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
       const ends = new Date(Date.now() + step.waitMinutes * 60_000)
       await askPermission()
       const next = act.steps[act.steps.indexOf(step) + 1]
-      schedule(`${inst.id}:${stepId}`, ends, act.name, next ? next.text : 'Nu är det klart', `#/a/${inst.id}`)
+      schedule(`${inst.id}:${stepId}`, ends, act.name, step.reminderText || (next ? next.text : 'Nu är det klart'), `#/a/${inst.id}`)
       update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === inst.id ? { ...i, doneSteps: [...i.doneSteps, stepId], timers: { ...i.timers, [stepId]: ends.toISOString() } } : i)) }))
       return
     }

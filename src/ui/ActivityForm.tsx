@@ -189,8 +189,13 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
               </div>
               <textarea value={st.detail ?? ''} onChange={(e) => setStep(st.id, { detail: e.target.value || undefined })} placeholder="Detaljerad instruktion (valfritt)" rows={2} />
               <label className="inline">Väntetid efter steget, med påminnelse (minuter)
-                <input type="number" min={0} value={st.waitMinutes ?? ''} onChange={(e) => setStep(st.id, { waitMinutes: Number(e.target.value) || undefined })} placeholder="0" />
+                <input type="number" inputMode="numeric" min={0} value={st.waitMinutes ?? ''} onChange={(e) => setStep(st.id, { waitMinutes: Number(e.target.value) || undefined })} placeholder="0" />
               </label>
+              {st.waitMinutes ? (
+                <label className="inline">Text i påminnelsen
+                  <input value={st.reminderText ?? ''} onChange={(e) => setStep(st.id, { reminderText: e.target.value || undefined })} placeholder="Nu är det dags att hänga tvätten" />
+                </label>
+              ) : null}
             </li>
           ))}
         </ol>

@@ -19,6 +19,7 @@ export interface Step {
   text: string
   detail?: string
   waitMinutes?: number
+  reminderText?: string // t.ex. "Nu är det dags att hänga tvätten"
 }
 
 export interface Activity {

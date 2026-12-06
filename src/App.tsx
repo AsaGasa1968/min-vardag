@@ -43,7 +43,7 @@ export default function App() {
         if (!a) continue
         const idx = a.steps.findIndex((s) => s.id === stepId)
         const next = a.steps[idx + 1]
-        schedule(`${i.id}:${stepId}`, new Date(ends), a.name, next ? next.text : 'Nu är det klart', `#/a/${i.id}`)
+        schedule(`${i.id}:${stepId}`, new Date(ends), a.name, a.steps[idx]?.reminderText || (next ? next.text : 'Nu är det klart'), `#/a/${i.id}`)
       }
     }
   }, [state, today])
