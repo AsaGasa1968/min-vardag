@@ -1,0 +1,68 @@
+export type Priority = 1 | 2 | 3 | 4 | 5
+
+export type Recurrence =
+  | { kind: 'none' }
+  | { kind: 'daily' }
+  | { kind: 'weekly' }
+  | { kind: 'biweekly' }
+  | { kind: 'monthly' }
+  | { kind: 'weekdays'; days: number[] } // 0 = måndag … 6 = söndag
+  | { kind: 'interval'; days: number }
+
+export interface Deadline {
+  date: string // YYYY-MM-DD
+  time?: string // HH:MM, bara om tiden är viktig
+}
+
+export interface Step {
+  id: string
+  text: string
+  detail?: string
+  waitMinutes?: number
+}
+
+export interface Activity {
+  id: string
+  name: string
+  category: string
+  person: string
+  priority: Priority
+  minutes: number
+  startDate: string // tidigast / första gången
+  time?: string // klockslag, krävs för prioritet 1
+  recurrence: Recurrence
+  deadline?: Deadline
+  steps: Step[]
+  paused?: boolean
+}
+
+export type InstanceStatus = 'open' | 'done' | 'missed' | 'removed'
+
+export interface Instance {
+  id: string
+  activityId: string
+  date: string // dagen den tidigast får göras
+  deadline?: Deadline
+  status: InstanceStatus
+  moves: number
+  notBefore?: string
+  pinnedDay?: string // "Gör den idag" eller "Planera in den"
+  plannedDate?: string
+  doneSteps: string[]
+  timers: Record<string, string> // stepId -> ISO-tid när väntan är slut
+  doneAt?: string
+  notTodayAt?: string
+}
+
+export interface Settings {
+  dailyMinutes: number
+  pin?: string
+  categories: string[]
+  people: string[]
+}
+
+export interface State {
+  activities: Activity[]
+  instances: Instance[]
+  settings: Settings
+}

@@ -1,0 +1,208 @@
+import type { Activity, Instance, State } from './types'
+import { addDays, diffDays, parseDay, weekday } from './dates'
+
+export const HORIZON_DAYS = 14
+
+/** Alla datum då en aktivitet inträffar mellan from och to (inklusive). */
+export function occurrences(a: Activity, from: string, to: string): string[] {
+  const out: string[] = []
+  const r = a.recurrence
+  if (r.kind === 'none') {
+    if (a.startDate >= from && a.startDate <= to) out.push(a.startDate)
+    return out
+  }
+  if (r.kind === 'monthly') {
+    const start = parseDay(a.startDate)
+    for (let k = 0; k < 600; k++) {
+      const d = new Date(start.getFullYear(), start.getMonth() + k, start.getDate())
+      if (d.getDate() !== start.getDate()) continue // t.ex. 31:a i en kort månad
+      const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      if (s > to) break
+      if (s >= from) out.push(s)
+    }
+    return out
+  }
+  if (r.kind === 'weekdays') {
+    let d = a.startDate > from ? a.startDate : from
+    while (d <= to) {
+      if (r.days.includes(weekday(d))) out.push(d)
+      d = addDays(d, 1)
+    }
+    return out
+  }
+  const step = r.kind === 'daily' ? 1 : r.kind === 'weekly' ? 7 : r.kind === 'biweekly' ? 14 : Math.max(1, r.days)
+  let k = Math.max(0, Math.ceil(diffDays(from, a.startDate) / step))
+  for (;;) {
+    const d = addDays(a.startDate, k * step)
+    if (d > to) break
+    if (d >= from) out.push(d)
+    k++
+  }
+  return out
+}
+
+function deadlineFor(a: Activity, date: string) {
+  if (!a.deadline) return undefined
+  const offset = diffDays(a.deadline.date, a.startDate)
+  return { date: addDays(date, Math.max(0, offset)), time: a.deadline.time }
+}
+
+/**
+ * Skapar instanser för de kommande två veckorna.
+ * När en återkommande uppgift får en ny dag och den förra inte är gjord
+ * blir den förra "missad": det blir helt enkelt en ny tvättdag.
+ */
+export function generate(state: State, today: string): State {
+  const instances = [...state.instances]
+  const byId = new Map(instances.map((i) => [i.id, i]))
+  const to = addDays(today, HORIZON_DAYS - 1)
+  for (const a of state.activities) {
+    if (a.paused) continue
+    for (const date of occurrences(a, today, to)) {
+      const id = `${a.id}:${date}`
+      if (byId.has(id)) continue
+      const inst: Instance = { id, activityId: a.id, date, deadline: deadlineFor(a, date), status: 'open', moves: 0, doneSteps: [], timers: {} }
+      instances.push(inst)
+      byId.set(id, inst)
+    }
+  }
+  // Ersätt äldre öppna förekomster när en ny har kommit fram (date <= today).
+  const latestArrived = new Map<string, string>()
+  for (const i of instances) {
+    if (i.date <= today && i.status !== 'removed') {
+      const cur = latestArrived.get(i.activityId)
+      if (!cur || i.date > cur) latestArrived.set(i.activityId, i.date)
+    }
+  }
+  const actById = new Map(state.activities.map((a) => [a.id, a]))
+  const result = instances.map((i) => {
+    const a = actById.get(i.activityId)
+    if (!a || i.status !== 'open') return i
+    if (a.recurrence.kind === 'none') return i
+    const latest = latestArrived.get(i.activityId)
+    if (latest && i.date < latest) return { ...i, status: 'missed' as const }
+    return i
+  })
+  return { ...state, instances: result }
+}
+
+/**
+ * Körs när en ny dag börjar. Uppgifter som var planerade en tidigare dag
+ * och inte blev gjorda räknas som flyttade en gång.
+ */
+export function rollover(state: State, today: string): State {
+  const actById = new Map(state.activities.map((a) => [a.id, a]))
+  return {
+    ...state,
+    instances: state.instances.map((i) => {
+      if (i.status !== 'open' || !i.plannedDate || i.plannedDate >= today) return i
+      const a = actById.get(i.activityId)
+      if (a?.priority === 1) return { ...i, status: 'missed' as const }
+      // "Inte idag" har redan räknats som en flytt.
+      const alreadyCounted = i.notTodayAt === i.plannedDate
+      return { ...i, moves: i.moves + (alreadyCounted ? 0 : 1), plannedDate: undefined, pinnedDay: i.pinnedDay && i.pinnedDay < today ? undefined : i.pinnedDay }
+    }),
+  }
+}
+
+export interface PlannedItem {
+  instance: Instance
+  activity: Activity
+  fixed: boolean
+  urgent: boolean
+}
+
+export interface DayPlan {
+  date: string
+  items: PlannedItem[]
+  minutes: number
+}
+
+function isUrgent(i: Instance, day: string): boolean {
+  if (i.pinnedDay === day) return true
+  return !!i.deadline && i.deadline.date <= addDays(day, 1)
+}
+
+/**
+ * Planeringsmotorn:
+ * 1. Prioritet 1 på sin bestämda dag och tid.
+ * 2. Uppgifter med deadline idag eller imorgon (och de man valt att göra idag).
+ * 3. Prioritet 2 → 5.
+ * 4. Vid samma prioritet: den som väntat längst först.
+ * 5. Det som inte får plats flyttas fram.
+ */
+export function plan(state: State, today: string, days = HORIZON_DAYS, person?: string): DayPlan[] {
+  const actById = new Map(state.activities.map((a) => [a.id, a]))
+  const pool = state.instances.filter((i) => {
+    const a = actById.get(i.activityId)
+    return i.status === 'open' && a && !a.paused && (!person || a.person === person)
+  })
+  const assigned = new Set<string>()
+  const out: DayPlan[] = []
+  for (let n = 0; n < days; n++) {
+    const day = addDays(today, n)
+    const fixed = pool
+      .filter((i) => actById.get(i.activityId)!.priority === 1 && i.date === day)
+      .sort((x, y) => (actById.get(x.activityId)!.time ?? '').localeCompare(actById.get(y.activityId)!.time ?? ''))
+    let used = fixed.reduce((s, i) => s + actById.get(i.activityId)!.minutes, 0)
+    const items: PlannedItem[] = fixed.map((i) => ({ instance: i, activity: actById.get(i.activityId)!, fixed: true, urgent: false }))
+    const candidates = pool
+      .filter((i) => {
+        const a = actById.get(i.activityId)!
+        if (a.priority === 1 || assigned.has(i.id)) return false
+        const earliest = [i.date, i.notBefore ?? i.date, i.pinnedDay ?? i.date].sort().at(-1)!
+        return earliest <= day
+      })
+      .sort((x, y) => {
+        const ux = isUrgent(x, day), uy = isUrgent(y, day)
+        if (ux !== uy) return ux ? -1 : 1
+        if (ux && uy) {
+          const dx = x.deadline?.date ?? day, dy = y.deadline?.date ?? day
+          if (dx !== dy) return dx.localeCompare(dy)
+        }
+        const px = actById.get(x.activityId)!.priority, py = actById.get(y.activityId)!.priority
+        if (px !== py) return px - py
+        if (x.date !== y.date) return x.date.localeCompare(y.date) // väntat längst
+        if (x.moves !== y.moves) return y.moves - x.moves
+        return actById.get(x.activityId)!.name.localeCompare(actById.get(y.activityId)!.name)
+      })
+    let taken = 0
+    for (const i of candidates) {
+      const a = actById.get(i.activityId)!
+      const urgent = isUrgent(i, day)
+      const fits = used + a.minutes <= state.settings.dailyMinutes
+      // Brådskande tas alltid med. Annars i tur och ordning tills dagen är full;
+      // en ensam lång uppgift får ändå plats om dagen annars är tom.
+      if (urgent || fits || taken === 0) {
+        items.push({ instance: i, activity: a, fixed: false, urgent })
+        assigned.add(i.id)
+        used += a.minutes
+        taken++
+      } else {
+        break
+      }
+    }
+    out.push({ date: day, items, minutes: used })
+  }
+  return out
+}
+
+/** Sparar vilken dag varje uppgift är planerad på, så att en flytt kan upptäckas imorgon. */
+export function withPlannedDates(state: State, plans: DayPlan[]): State {
+  const map = new Map<string, string>()
+  for (const p of plans) for (const it of p.items) map.set(it.instance.id, p.date)
+  return {
+    ...state,
+    instances: state.instances.map((i) => (i.status === 'open' ? { ...i, plannedDate: map.get(i.id) } : i)),
+  }
+}
+
+export function refresh(state: State, today: string): State {
+  const s = generate(rollover(state, today), today)
+  return withPlannedDates(s, plan(s, today))
+}
+
+export function needsAttention(state: State): Instance[] {
+  const actById = new Map(state.activities.map((a) => [a.id, a]))
+  return state.instances.filter((i) => i.status === 'open' && i.moves >= 2 && actById.get(i.activityId)?.priority !== 1)
+}

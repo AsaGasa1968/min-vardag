@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import type { Activity, State } from './types'
+import { generate, needsAttention, plan, refresh } from './engine'
+
+const base = (over: Partial<Activity>): Activity => ({
+  id: over.name!, name: over.name!, category: 'Hem', person: 'Axel', priority: 3, minutes: 30,
+  startDate: '2026-12-09', recurrence: { kind: 'none' }, steps: [], ...over,
+})
+const state = (activities: Activity[], dailyMinutes = 60): State => ({
+  activities, instances: [], settings: { dailyMinutes, categories: [], people: ['Axel'] },
+})
+const names = (s: State, day: string) => plan(s, day, 3)[0].items.map((i) => i.activity.name)
+
+describe('planeringsmotorn', () => {
+  it('samma prioritet: den som väntat längst kommer först', () => {
+    // Onsdag: Handla och Tvätta (2), Dammsuga (4). Bara Handla hinns.
+    let s = generate(state([
+      base({ name: 'Handla', priority: 2 }),
+      base({ name: 'Tvätta', priority: 2, minutes: 15 }),
+      base({ name: 'Dammsuga', priority: 4 }),
+      base({ name: 'Diska', priority: 2, startDate: '2026-12-10' }),
+    ], 45), '2026-12-09')
+    expect(names(s, '2026-12-09')).toEqual(['Handla', 'Tvätta'])
+    s = refresh(s, '2026-12-09')
+    s.instances = s.instances.map((i) => (i.activityId === 'Handla' ? { ...i, status: 'done' } : i))
+    s = refresh(s, '2026-12-10')
+    expect(names(s, '2026-12-10')[0]).toBe('Tvätta')
+    expect(s.instances.find((i) => i.activityId === 'Tvätta')!.moves).toBe(1)
+  })
+
+  it('prioritet 1 ligger fast och resten flyttas', () => {
+    const s = generate(state([
+      base({ name: 'Tandläkare', priority: 1, time: '14:00', minutes: 60 }),
+      base({ name: 'Handla', priority: 2 }),
+      base({ name: 'Dammtorka', priority: 5, minutes: 20 }),
+    ], 90), '2026-12-09')
+    const p = plan(s, '2026-12-09', 2)
+    expect(p[0].items.map((i) => i.activity.name)).toEqual(['Tandläkare', 'Handla'])
+    expect(p[1].items.map((i) => i.activity.name)).toEqual(['Dammtorka'])
+  })
+
+  it('deadline imorgon går före högre prioritet', () => {
+    const s = generate(state([
+      base({ name: 'Handla', priority: 2 }),
+      base({ name: 'Arbetskläder', priority: 4, deadline: { date: '2026-12-10' } }),
+    ], 30), '2026-12-09')
+    expect(names(s, '2026-12-09')).toEqual(['Arbetskläder'])
+  })
+
+  it('flyttad två gånger ger en varning', () => {
+    let s = generate(state([base({ name: 'Städa köket' })]), '2026-12-09')
+    s = refresh(s, '2026-12-09')
+    s = refresh(s, '2026-12-10')
+    s = refresh(s, '2026-12-11')
+    expect(needsAttention(s).length).toBe(1)
+  })
+
+  it('missad vecka blir en ny tvättdag', () => {
+    let s = generate(state([base({ name: 'Tvätta', priority: 2, recurrence: { kind: 'weekly' }, startDate: '2026-12-03' })]), '2026-12-03')
+    s = refresh(s, '2026-12-03')
+    s = refresh(s, '2026-12-10')
+    const open = s.instances.filter((i) => i.status === 'open' && i.date <= '2026-12-10')
+    expect(open.map((i) => i.date)).toEqual(['2026-12-10'])
+    expect(s.instances.find((i) => i.date === '2026-12-03')!.status).toBe('missed')
+  })
+
+  it('återkommande vissa veckodagar', () => {
+    const s = generate(state([base({ name: 'Kör', priority: 1, time: '18:30', recurrence: { kind: 'weekdays', days: [2] }, startDate: '2026-12-01' })]), '2026-12-07')
+    expect(s.instances.map((i) => i.date)).toEqual(['2026-12-09', '2026-12-16'])
+  })
+})
