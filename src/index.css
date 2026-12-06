@@ -111,3 +111,6 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .week-items li.fixed { font-weight: 700; color: var(--p1); }
 .week-items li.done { text-decoration: line-through; color: var(--muted); }
 .week-time { display: inline-block; width: 60px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }
+.day-time { display: flex; flex-direction: column; width: 56px; }
+.day-end { font-size: .8rem; opacity: .75; font-weight: 400; }
+.week-time { width: 104px; }

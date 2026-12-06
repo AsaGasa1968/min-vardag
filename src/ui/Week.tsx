@@ -47,9 +47,8 @@ export function Week({ state, today, person, week }: Props) {
               {done.map((i) => <li key={i.id} className="done">✓ {actById.get(i.activityId)?.name}</li>)}
               {slots.map(({ item, start, end }) => (
                 <li key={item.instance.id} className={`${item.fixed ? 'fixed' : ''} ${PRIO[item.activity.priority].cls}-bar`}>
-                  <span className="week-time">{fmtMin(start)}</span>
+                  <span className="week-time">{fmtMin(start)}–{fmtMin(end)}</span>
                   {item.activity.name}
-                  {item.fixed && <span className="muted small"> till {fmtMin(end)}</span>}
                 </li>
               ))}
               {done.length === 0 && slots.length === 0 && <li className="muted">{offset < 0 ? '–' : 'Inget planerat'}</li>}
