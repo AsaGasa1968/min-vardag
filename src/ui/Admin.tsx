@@ -15,7 +15,7 @@ export function Admin({ state, today, tab, update }: Props) {
   return (
     <div className="screen">
       <div className="row space">
-        <h1>Åsas del</h1>
+        <h1>Admin</h1>
         <button className="link" onClick={() => go('/')}>Axels vy ›</button>
       </div>
       <nav className="tabs">
@@ -155,7 +155,7 @@ export function Pin({ state, update, onOk }: { state: State; update: Props['upda
   return (
     <div className="screen">
       <button className="link" onClick={() => go('/')}>‹ Axels vy</button>
-      <h1>Åsas del</h1>
+      <h1>Admin</h1>
       <p>{isNew ? 'Välj en kod så att bara du kommer åt den här delen.' : 'Skriv din kod.'}</p>
       <input type="password" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} autoFocus />
       {err && <p className="error">{err}</p>}

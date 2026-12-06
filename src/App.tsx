@@ -65,10 +65,10 @@ export default function App() {
       {first === 'vecka'
         ? <Week state={state} today={today} person="Axel" week={second} />
         : <Today key={second ?? 'idag'} state={state} today={today} person="Axel" date={first === 'dag' ? second : undefined} update={update} />}
-      <footer className="footer"><button className="link small" onClick={() => go('/asa')}>Åsas del</button></footer>
       <nav className="tabbar">
         <button className={tab === 'idag' ? 'on' : ''} onClick={() => go('/')}>Dag</button>
         <button className={tab === 'vecka' ? 'on' : ''} onClick={() => go('/vecka')}>Vecka</button>
+        <button className="tab-admin" onClick={() => go('/asa')}>Admin</button>
       </nav>
     </>
   )
