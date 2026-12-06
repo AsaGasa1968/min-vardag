@@ -83,7 +83,18 @@ export function generate(state: State, today: string): State {
     if (latest && i.date < latest) return { ...i, status: 'missed' as const }
     return i
   })
-  return { ...state, instances: result }
+  // Den nya förekomsten tar över hur många gånger den gamla flyttats, så att varningen finns kvar.
+  const carried = new Map<string, number>()
+  for (const i of result) {
+    const before = instances.find((x) => x.id === i.id)!
+    if (i.status === 'missed' && before.status === 'open') carried.set(i.activityId, Math.max(carried.get(i.activityId) ?? 0, i.moves))
+  }
+  const withMoves = result.map((i) =>
+    i.status === 'open' && carried.has(i.activityId) && i.date === latestArrived.get(i.activityId)
+      ? { ...i, moves: Math.max(i.moves, carried.get(i.activityId)!) }
+      : i,
+  )
+  return { ...state, instances: withMoves }
 }
 
 /**
@@ -156,6 +167,13 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
         if (a.priority === 1 || assigned.has(i.id)) return false
         const earliest = [i.date, i.notBefore ?? i.date, i.pinnedDay ?? i.date].sort().at(-1)!
         return earliest <= day
+      })
+      // Samma aktivitet bara en gång per dag: en uppskjuten "Städa köket" slås ihop med dagens.
+      // Den nyaste förekomsten behålls, den äldre visas inte längre.
+      .filter((i, _, all) => {
+        const newer = all.find((x) => x.activityId === i.activityId && x.id !== i.id && x.date > i.date)
+        if (newer) { assigned.add(i.id); return false }
+        return true
       })
       .sort((x, y) => {
         const ux = isUrgent(x, day), uy = isUrgent(y, day)

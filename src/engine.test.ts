@@ -99,3 +99,20 @@ describe('önskat klockslag', () => {
     ])
   })
 })
+
+describe('samma aktivitet två gånger', () => {
+  it('en uppskjuten städa köket slås ihop med nästa dags', () => {
+    let s = generate(state([base({ name: 'Städa köket', recurrence: { kind: 'daily' }, startDate: '2026-12-09' })]), '2026-12-09')
+    s = refresh(s, '2026-12-09')
+    // "Inte idag" på onsdagens
+    s.instances = s.instances.map((i) => (i.date === '2026-12-09' ? { ...i, moves: 1, notBefore: '2026-12-10', notTodayAt: '2026-12-09' } : i))
+    const p = plan(s, '2026-12-09', 3)
+    expect(p[1].items.map((i) => i.activity.name)).toEqual(['Städa köket'])
+    expect(p[2].items.map((i) => i.activity.name)).toEqual(['Städa köket'])
+    // Nästa dag: den gamla blir ersatt, men flytten räknas med.
+    s = refresh(s, '2026-12-10')
+    const open = s.instances.filter((i) => i.status === 'open' && i.date <= '2026-12-10')
+    expect(open.length).toBe(1)
+    expect(open[0].moves).toBeGreaterThanOrEqual(1)
+  })
+})
