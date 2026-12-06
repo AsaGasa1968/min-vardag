@@ -75,3 +75,4 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .form fieldset { min-width: 0; }
 .form .row input { min-width: 0; }
 .form .row .btn { flex: none; white-space: nowrap; }
+.btn.go { background: #079455; }

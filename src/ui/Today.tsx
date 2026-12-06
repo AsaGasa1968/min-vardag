@@ -71,7 +71,7 @@ export function Today({ state, today, person, update }: Props) {
             {now.instance.date < today && ` · Uppskjuten från ${relativeDay(now.instance.date, today)}`}
           </p>
           <div className="row">
-            <button className="btn big" onClick={() => go(`/a/${now.instance.id}`)}>Börja</button>
+            <button className="btn big go" onClick={() => go(`/a/${now.instance.id}`)}>Börja</button>
             <button className="btn ghost big" onClick={() => notToday(now.instance.id)}>Inte idag</button>
           </div>
         </section>

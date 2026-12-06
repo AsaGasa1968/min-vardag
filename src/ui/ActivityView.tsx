@@ -101,7 +101,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
 
       {inst.status === 'open' && (
         <div className="row bottom">
-          <button className="btn big" onClick={finish}>Klar</button>
+          <button className="btn big go" onClick={finish}>Klar</button>
           {act.priority !== 1 && <button className="btn ghost big" onClick={notToday}>Inte idag</button>}
         </div>
       )}
