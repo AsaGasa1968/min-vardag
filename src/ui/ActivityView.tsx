@@ -66,7 +66,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
       <h1 className={`title ${PRIO[act.priority].cls}-text`}>{act.name}</h1>
       <p className="muted">
         {t('Cirka {n} min', { n: act.minutes })}
-        {act.priority === 1 && act.time && ` · ${t('kl. {t}', { t: act.time })}`}
+        {act.priority === 1 && (inst.time ?? act.time) && ` · ${t('kl. {t}', { t: inst.time ?? act.time! })}`}
         {inst.deadline && ` · ${t('Måste vara klar {when}', { when: relativeDay(inst.deadline.date, today) + (inst.deadline.time ? ' ' + inst.deadline.time : '') })}`}
       </p>
 

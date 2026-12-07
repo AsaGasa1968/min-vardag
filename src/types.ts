@@ -51,6 +51,7 @@ export interface Instance {
   plannedDate?: string
   doneSteps: string[]
   timers: Record<string, string> // stepId -> ISO-tid när väntan är slut
+  time?: string // klockslag just den här dagen (när man dragit uppgiften till en ny plats)
   doneAt?: string
   notTodayAt?: string
 }

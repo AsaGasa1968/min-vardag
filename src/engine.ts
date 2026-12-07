@@ -156,7 +156,7 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
     const day = addDays(today, n)
     const fixed = pool
       .filter((i) => actById.get(i.activityId)!.priority === 1 && i.date === day)
-      .sort((x, y) => (actById.get(x.activityId)!.time ?? '').localeCompare(actById.get(y.activityId)!.time ?? ''))
+      .sort((x, y) => (x.time ?? actById.get(x.activityId)!.time ?? '').localeCompare(y.time ?? actById.get(y.activityId)!.time ?? ''))
     // Uppgifterna får plats i den lediga tiden mellan dagens början och slut, runt de fasta aktiviteterna.
     const startMin = n === 0 && nowMin !== undefined ? Math.max(dayStart, nowMin) : dayStart
     let used = 0
@@ -237,6 +237,9 @@ export interface Slot {
   end: number
 }
 
+/** Klockslaget för en uppgift: det man dragit den till, annars aktivitetens eget. */
+export const timeOf = (i: PlannedItem) => i.instance.time ?? i.activity.time
+
 function toMin(t: string) { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 export const fmtMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
@@ -248,8 +251,8 @@ export function timeline(items: PlannedItem[], startMin: number, pause = 10): Sl
   const start0 = Math.ceil(startMin / 5) * 5
   // 1. Prioritet 1 ligger alltid på sin tid.
   const busy: Slot[] = items
-    .filter((i) => i.fixed && i.activity.time)
-    .map((i) => ({ item: i, start: toMin(i.activity.time!), end: toMin(i.activity.time!) + i.activity.minutes }))
+    .filter((i) => i.fixed && timeOf(i))
+    .map((i) => ({ item: i, start: toMin(timeOf(i)!), end: toMin(timeOf(i)!) + i.activity.minutes }))
   const clashWith = (from: number, len: number) => busy.find((f) => from < f.end + pause && from + len + pause > f.start)
   const firstFree = (from: number, len: number) => {
     let c = from
@@ -261,14 +264,14 @@ export function timeline(items: PlannedItem[], startMin: number, pause = 10): Sl
     return c
   }
   // 2. Uppgifter med ett önskat klockslag (t.ex. städa köket 19:00) läggs så nära den tiden som möjligt.
-  const timed = items.filter((i) => !i.fixed && i.activity.time).sort((x, y) => toMin(x.activity.time!) - toMin(y.activity.time!))
+  const timed = items.filter((i) => !i.fixed && timeOf(i)).sort((x, y) => toMin(timeOf(x)!) - toMin(timeOf(y)!))
   for (const it of timed) {
-    const at = firstFree(Math.max(toMin(it.activity.time!), start0), it.activity.minutes)
+    const at = firstFree(Math.max(toMin(timeOf(it)!), start0), it.activity.minutes)
     busy.push({ item: it, start: at, end: at + it.activity.minutes })
   }
   // 3. Övriga uppgifter fyller luckorna i tur och ordning.
   let cursor = start0
-  for (const it of items.filter((i) => !i.fixed && !i.activity.time)) {
+  for (const it of items.filter((i) => !i.fixed && !timeOf(i))) {
     cursor = firstFree(cursor, it.activity.minutes)
     busy.push({ item: it, start: cursor, end: cursor + it.activity.minutes })
     cursor += it.activity.minutes + pause

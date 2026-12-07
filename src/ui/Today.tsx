@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import type { State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
@@ -37,6 +38,108 @@ export function Today({ state, today, person, date, update }: Props) {
   const planIn = (id: string, date: string) =>
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, moves: 0, pinnedDay: date, notBefore: date } : i)) }))
 
+  const nowDate = new Date()
+  const dayStart = toMinutes(state.settings.dayStart ?? '09:00')
+  const startMin = isToday ? Math.max(dayStart, nowDate.getHours() * 60 + nowDate.getMinutes()) : dayStart
+  const slots = timeline(day.items, startMin)
+
+  // Håll ner en uppgift en stund och dra den upp eller ner för att ändra tiden.
+  type Drag = { id: string; startY: number; dy: number; mids: { id: string; mid: number }[] }
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const dragRef = useRef<Drag | null>(null)
+  dragRef.current = drag
+  const press = useRef<{ id: string; x: number; y: number; timer: number } | null>(null)
+  const listRef = useRef<HTMLOListElement>(null)
+  const suppressClick = useRef(false)
+  const dropRef = useRef<(d: Drag) => void>(() => {})
+
+  const targetIndex = (d: Drag) => {
+    const me = d.mids.find((m) => m.id === d.id)!
+    const center = me.mid + d.dy
+    return d.mids.filter((m) => m.id !== d.id && m.mid < center).length
+  }
+
+  dropRef.current = (d: Drag) => {
+    const others = slots.filter((x) => x.item.instance.id !== d.id)
+    const me = slots.find((x) => x.item.instance.id === d.id)
+    if (!me) return
+    const k = targetIndex(d)
+    const oldK = slots.indexOf(me)
+    if (k === oldK) return
+    const prev = others[k - 1], next = others[k]
+    const len = me.item.activity.minutes
+    let at = prev ? prev.end + 10 : next ? next.start - len - 10 : me.start
+    at = Math.max(at, startMin)
+    at = Math.ceil(at / 5) * 5
+    const fixed = me.item.fixed
+    update((s) => ({
+      ...s,
+      instances: s.instances.map((i) => (i.id === d.id ? { ...i, time: fmtMin(at), ...(fixed ? {} : { pinnedDay: shown, notBefore: undefined }) } : i)),
+    }))
+  }
+
+  useEffect(() => {
+    const cancelPress = () => { if (press.current) { clearTimeout(press.current.timer); press.current = null } }
+    const move = (e: PointerEvent) => {
+      const d = dragRef.current
+      if (d) { setDrag({ ...d, dy: e.clientY - d.startY }); return }
+      const p = press.current
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancelPress()
+    }
+    const up = () => {
+      cancelPress()
+      const d = dragRef.current
+      if (!d) return
+      suppressClick.current = true
+      setTimeout(() => { suppressClick.current = false }, 400)
+      setDrag(null)
+      dropRef.current(d)
+    }
+    const touchMove = (e: TouchEvent) => { if (dragRef.current) e.preventDefault() }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('touchmove', touchMove, { passive: false })
+    return () => {
+      cancelPress()
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('touchmove', touchMove)
+    }
+  }, [])
+
+  const startPress = (e: React.PointerEvent, id: string) => {
+    if (e.button !== 0) return
+    const y = e.clientY
+    const timer = window.setTimeout(() => {
+      press.current = null
+      const mids = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])].map((el) => {
+        const r = el.getBoundingClientRect()
+        return { id: el.dataset.slot!, mid: r.top + r.height / 2 }
+      })
+      navigator.vibrate?.(30)
+      setDrag({ id, startY: y, dy: 0, mids })
+    }, 450)
+    press.current = { id, x: e.clientX, y, timer }
+  }
+  const open = (id: string) => { if (!suppressClick.current) go(`/a/${id}`) }
+  const target = drag ? targetIndex(drag) : -1
+  const othersOrder = drag ? slots.filter((x) => x.item.instance.id !== drag.id).map((x) => x.item.instance.id) : []
+  const dragProps = (id: string) => ({
+    'data-slot': id,
+    onPointerDown: (e: React.PointerEvent) => startPress(e, id),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    style: drag?.id === id ? { transform: `translateY(${drag.dy}px)` } : undefined,
+  })
+  const dropCls = (id: string) => {
+    if (!drag || drag.id === id) return drag?.id === id ? ' dragging' : ''
+    const idx = othersOrder.indexOf(id)
+    if (idx === target) return ' drop-before'
+    if (target === othersOrder.length && idx === othersOrder.length - 1) return ' drop-after'
+    return ''
+  }
+
   return (
     <div className="screen">
       <div className="day-nav">
@@ -65,10 +168,6 @@ export function Today({ state, today, person, date, update }: Props) {
       })}
 
       {(() => {
-        const nowDate = new Date()
-        const dayStart = toMinutes(state.settings.dayStart ?? '09:00')
-        const startMin = isToday ? Math.max(dayStart, nowDate.getHours() * 60 + nowDate.getMinutes()) : dayStart
-        const slots = timeline(day.items, startMin)
         const doneRows = done.map((i) => {
           const d = new Date(i.doneAt!)
           return { key: i.id, start: d.getHours() * 60 + d.getMinutes(), name: actById.get(i.activityId)?.name ?? '' }
@@ -80,7 +179,7 @@ export function Today({ state, today, person, date, update }: Props) {
         ].sort((a, b) => a.start - b.start)
         if (rows.length === 0) return <p className="card">{isToday ? t('Inget planerat idag. Njut av dagen!') : offset < 0 ? t('Inget blev avbockat den här dagen.') : t('Inget planerat den här dagen.')}</p>
         return (
-          <ol className="day">
+          <ol className={`day${drag ? ' is-dragging' : ''}`} ref={listRef}>
             {rows.map((r) => {
               if (r.kind === 'done')
                 return (
@@ -92,10 +191,10 @@ export function Today({ state, today, person, date, update }: Props) {
               const { item, start, end } = r.slot
               const a = item.activity
               const isNow = now && item.instance.id === now.instance.id
-              const cls = `day-row ${item.fixed ? 'fixed' : ''} ${isNow ? 'is-now' : ''} ${PRIO[a.priority].cls}-bar`
+              const cls = `day-row ${item.fixed ? 'fixed' : ''} ${isNow ? 'is-now' : ''} ${PRIO[a.priority].cls}-bar${dropCls(item.instance.id)}`
               if (isNow)
                 return (
-                  <li key={item.instance.id} className={cls}>
+                  <li key={item.instance.id} className={cls} {...dragProps(item.instance.id)}>
                     <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                     <div className="now-card">
                       <span className="now-label">{t('Nu')}</span>
@@ -105,16 +204,16 @@ export function Today({ state, today, person, date, update }: Props) {
                         {item.instance.date < today && `${item.instance.deadline ? ' · ' : ''}${t('Uppskjuten från {when}', { when: relativeDay(item.instance.date, today) })}`}
                       </span>
                       <div className="row">
-                        <button className="btn big go" onClick={() => go(`/a/${item.instance.id}`)}>{t('Börja')}</button>
-                        <button className="btn ghost big" onClick={() => notToday(item.instance.id)}>{t('Inte idag')}</button>
+                        <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Börja')}</button>
+                        <button className="btn ghost big" onClick={() => !suppressClick.current && notToday(item.instance.id)}>{t('Inte idag')}</button>
                       </div>
                     </div>
                   </li>
                 )
               return (
-                <li key={item.instance.id} className={cls}>
+                <li key={item.instance.id} className={cls} {...dragProps(item.instance.id)}>
                   <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
-                  <button className="day-name" onClick={() => go(`/a/${item.instance.id}`)}>
+                  <button className="day-name" onClick={() => open(item.instance.id)}>
                     <PrioDot p={a.priority} /> {a.name}
                   </button>
                 </li>

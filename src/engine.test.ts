@@ -116,3 +116,15 @@ describe('samma aktivitet två gånger', () => {
     expect(open[0].moves).toBeGreaterThanOrEqual(1)
   })
 })
+
+describe('dra en uppgift till en ny tid', () => {
+  it('flyttar både vanliga uppgifter och prioritet 1 just den dagen', () => {
+    let s = generate(state([
+      base({ name: 'Löpning', priority: 1, time: '18:00', minutes: 60 }),
+      base({ name: 'Dammsuga', priority: 4, minutes: 30 }),
+    ]), '2026-12-09')
+    s.instances = s.instances.map((i) => (i.activityId === s.activities[0].id ? { ...i, time: '10:00' } : { ...i, time: '12:00', pinnedDay: '2026-12-09' }))
+    const t = timeline(plan(s, '2026-12-09', 1)[0].items, 9 * 60)
+    expect(t.map((x) => [x.item.activity.name, x.start])).toEqual([['Löpning', 600], ['Dammsuga', 720]])
+  })
+})

@@ -1,7 +1,7 @@
 import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import { useStore } from './store'
-import { plan } from './engine'
+import { plan, timeOf } from './engine'
 import { schedule } from './notify'
 import { Today } from './ui/Today'
 import { Week } from './ui/Week'
@@ -29,10 +29,11 @@ export default function App() {
   useEffect(() => {
     const day = plan(state, today, 1, 'Axel')[0]
     for (const it of day.items) {
-      if (it.fixed && it.activity.time) {
-        const [h, m] = it.activity.time.split(':').map(Number)
+      const time = timeOf(it)
+      if (it.fixed && time) {
+        const [h, m] = time.split(':').map(Number)
         const at = new Date(); at.setHours(h, m - 30, 0, 0)
-        schedule(`p1:${it.instance.id}`, at, `${it.activity.name} ${t('kl. {t}', { t: it.activity.time })}`, t('Om 30 minuter'), `#/a/${it.instance.id}`)
+        schedule(`p1:${it.instance.id}`, at, `${it.activity.name} ${t('kl. {t}', { t: time })}`, t('Om 30 minuter'), `#/a/${it.instance.id}`)
       }
     }
     const actById = new Map(state.activities.map((a) => [a.id, a]))

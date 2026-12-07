@@ -2,7 +2,7 @@ import { t } from '../i18n'
 import { useState } from 'react'
 import type { Priority, State } from '../types'
 import { addDays, startOfWeek } from '../dates'
-import { needsAttention, plan } from '../engine'
+import { needsAttention, plan, timeOf } from '../engine'
 import { LangSwitch, PRIO, PrioDot, go, recurrenceText } from './common'
 
 interface Props {
@@ -73,7 +73,7 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
           {todayPlan.items.map((it) => (
             <li key={it.instance.id} className="item">
               <PrioDot p={it.activity.priority} />
-              <span className="grow">{it.activity.time && it.fixed ? `${it.activity.time} ` : ''}{it.activity.name}</span>
+              <span className="grow">{timeOf(it) && it.fixed ? `${timeOf(it)} ` : ''}{it.activity.name}</span>
               <span className="muted small">{t('kvar')}</span>
             </li>
           ))}
