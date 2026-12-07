@@ -4,6 +4,7 @@ import type { Priority, State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
+import type { PlannedItem } from '../engine'
 import { Icon, PRIO, PrioDot, go, hasNotes } from './common'
 
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
@@ -66,7 +67,8 @@ export function Today({ state, today, person, date, update }: Props) {
   const now = nowSlot?.item
 
   // Håll ner en uppgift en stund och dra den upp eller ner för att ändra tiden.
-  type Drag = { id: string; startY: number; dy: number; mids: { id: string; mid: number }[] }
+  type Rect = { id: string; top: number; bottom: number; mid: number; child: boolean }
+  type Drag = { id: string; startY: number; dy: number; mids: Rect[] }
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   dragRef.current = drag
@@ -78,25 +80,42 @@ export function Today({ state, today, person, date, update }: Props) {
   const targetIndex = (d: Drag) => {
     const me = d.mids.find((m) => m.id === d.id)!
     const center = me.mid + d.dy
-    return d.mids.filter((m) => m.id !== d.id && m.mid < center).length
+    return d.mids.filter((m) => !m.child && m.id !== d.id && m.mid < center).length
+  }
+  // Släpps uppgiften mitt på en annan ruta läggs den i den rutan ("tillsammans med").
+  const intoTarget = (d: Drag): string | undefined => {
+    const me = d.mids.find((m) => m.id === d.id)!
+    if (!me.child && slots.find((x) => x.item.instance.id === d.id)?.children) return undefined
+    const center = me.mid + d.dy
+    const hit = d.mids.find((m) => !m.child && m.id !== d.id && center > m.top + (m.bottom - m.top) * 0.25 && center < m.bottom - (m.bottom - m.top) * 0.25)
+    return hit?.id
   }
 
   dropRef.current = (d: Drag) => {
+    const item = day.items.find((x) => x.instance.id === d.id)
+    if (!item) return
+    const fixed = item.fixed
+    const into = intoTarget(d)
+    if (into) {
+      if (item.instance.withId === into) return
+      update((s) => ({
+        ...s,
+        instances: s.instances.map((i) => (i.id === d.id ? { ...i, withId: into, time: undefined, ...(fixed ? {} : { pinnedDay: shown, notBefore: undefined }) } : i)),
+      }))
+      return
+    }
     const others = slots.filter((x) => x.item.instance.id !== d.id)
     const me = slots.find((x) => x.item.instance.id === d.id)
-    if (!me) return
     const k = targetIndex(d)
-    const oldK = slots.indexOf(me)
-    if (k === oldK) return
+    if (me && k === slots.indexOf(me)) return
     const prev = others[k - 1], next = others[k]
-    const len = me.item.activity.minutes
-    let at = prev ? prev.end + 10 : next ? next.start - len - 10 : me.start
+    const len = item.activity.minutes
+    let at = prev ? prev.end + 10 : next ? next.start - len - 10 : me?.start ?? startMin
     at = Math.max(at, startMin)
     at = Math.ceil(at / 5) * 5
-    const fixed = me.item.fixed
     update((s) => ({
       ...s,
-      instances: s.instances.map((i) => (i.id === d.id ? { ...i, time: fmtMin(at), ...(fixed ? {} : { pinnedDay: shown, notBefore: undefined }) } : i)),
+      instances: s.instances.map((i) => (i.id === d.id ? { ...i, withId: undefined, time: fmtMin(at), ...(fixed ? {} : { pinnedDay: shown, notBefore: undefined }) } : i)),
     }))
   }
 
@@ -138,24 +157,40 @@ export function Today({ state, today, person, date, update }: Props) {
       press.current = null
       const mids = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])].map((el) => {
         const r = el.getBoundingClientRect()
-        return { id: el.dataset.slot!, mid: r.top + r.height / 2 }
+        return { id: el.dataset.slot!, top: r.top, bottom: r.bottom, mid: r.top + r.height / 2, child: el.dataset.child === '1' }
       })
       navigator.vibrate?.(30)
       setDrag({ id, startY: y, dy: 0, mids })
     }, 450)
     press.current = { id, x: e.clientX, y, timer }
   }
+  // Vanlig funktion (inte komponent) så att raderna inte byggs om mitt i en dragning.
+  const renderKids = (kids?: PlannedItem[]) =>
+    kids?.length ? (
+      <ul className="group-kids">
+        {kids.map((k) => (
+          <li key={k.instance.id} className={`group-kid${drag?.id === k.instance.id ? ' dragging' : ''}`} {...dragProps(k.instance.id, true)}>
+            <button onClick={() => open(k.instance.id)}>
+              <PrioDot p={k.activity.priority} /> <Icon a={k.activity} /> {k.activity.name}{k.instance.note && ' 📝'}
+            </button>
+          </li>
+        ))}
+      </ul>
+    ) : null
   const open = (id: string) => { if (!suppressClick.current) go(`/a/${id}`) }
   const target = drag ? targetIndex(drag) : -1
   const othersOrder = drag ? slots.filter((x) => x.item.instance.id !== drag.id).map((x) => x.item.instance.id) : []
-  const dragProps = (id: string) => ({
+  const dragProps = (id: string, child = false) => ({
     'data-slot': id,
-    onPointerDown: (e: React.PointerEvent) => startPress(e, id),
+    'data-child': child ? '1' : undefined,
+    onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); startPress(e, id) },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     style: drag?.id === id ? { transform: `translateY(${drag.dy}px)` } : undefined,
   })
+  const into = drag ? intoTarget(drag) : undefined
   const dropCls = (id: string) => {
     if (!drag || drag.id === id) return drag?.id === id ? ' dragging' : ''
+    if (into) return into === id ? ' drop-into' : ''
     const idx = othersOrder.indexOf(id)
     if (idx === target) return ' drop-before'
     if (target === othersOrder.length && idx === othersOrder.length - 1) return ' drop-after'
@@ -225,7 +260,7 @@ export function Today({ state, today, person, date, update }: Props) {
                     <span className="day-name">✓ {r.name}</span>
                   </li>
                 )
-              const { item, start, end } = r.slot
+              const { item, start, end, children: kids } = r.slot
               const a = item.activity
               const isNow = now && item.instance.id === now.instance.id
               const cls = `day-row ${item.fixed ? 'fixed' : ''} ${isNow ? 'is-now' : ''} ${PRIO[a.priority].cls}-bar${dropCls(item.instance.id)}`
@@ -236,6 +271,7 @@ export function Today({ state, today, person, date, update }: Props) {
                     <div className="now-card">
                       <span className="now-label">{t('Nu')}</span>
                       <span className="now-name"><PrioDot p={a.priority} /> <Icon a={a} /> {a.name}</span>
+                      {renderKids(kids)}
                       <span className="muted">
                         {item.fixed && t('Pågår till {t}', { t: fmtMin(end) })}
                         {item.instance.deadline && t('Måste vara klar {when}', { when: relativeDay(item.instance.deadline.date, today) + (item.instance.deadline.time ? ' ' + item.instance.deadline.time : '') })}
@@ -255,9 +291,12 @@ export function Today({ state, today, person, date, update }: Props) {
               return (
                 <li key={item.instance.id} className={cls} {...dragProps(item.instance.id)}>
                   <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
-                  <button className="day-name" onClick={() => open(item.instance.id)}>
-                    <PrioDot p={a.priority} /> <Icon a={a} /> {a.name}{item.instance.note && <span className="note-mark" title={item.instance.note}> 📝</span>}
-                  </button>
+                  <div className={`day-group${kids?.length ? ' has-kids' : ''}`}>
+                    <button className="day-name" onClick={() => open(item.instance.id)}>
+                      <PrioDot p={a.priority} /> <Icon a={a} /> {a.name}{item.instance.note && <span className="note-mark" title={item.instance.note}> 📝</span>}
+                    </button>
+                    {renderKids(kids)}
+                  </div>
                 </li>
               )
             })}

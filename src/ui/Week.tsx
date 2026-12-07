@@ -51,12 +51,17 @@ export function Week({ state, today, person, week }: Props) {
             </button>
             <ul className="week-items">
               {done.map((i) => <li key={i.id} className="done">✓ {actById.get(i.activityId)?.name}</li>)}
-              {slots.map(({ item, start, end }) => (
+              {slots.map(({ item, start, end, children }) => [
                 <li key={item.instance.id} className={`${item.fixed ? 'fixed' : ''} ${PRIO[item.activity.priority].cls}-bar`}>
                   <span className="week-time">{fmtMin(start)}–{fmtMin(end)}</span>
                   <PrioDot p={item.activity.priority} /> <Icon a={item.activity} /> {item.activity.name}
-                </li>
-              ))}
+                </li>,
+                ...(children ?? []).map((c) => (
+                  <li key={c.instance.id} className="week-kid">
+                    <PrioDot p={c.activity.priority} /> <Icon a={c.activity} /> {c.activity.name}
+                  </li>
+                )),
+              ])}
               {done.length === 0 && slots.length === 0 && <li className="muted">{offset < 0 ? '–' : t('Inget planerat')}</li>}
             </ul>
           </section>

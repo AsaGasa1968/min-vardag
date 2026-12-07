@@ -194,8 +194,9 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
       const a = actById.get(i.activityId)!
       const urgent = isUrgent(i, day)
       const candidate: PlannedItem = { instance: i, activity: a, fixed: false, urgent }
-      const placed = timeline([...items, candidate], startMin).find((x) => x.item === candidate)!
-      const fits = placed.end <= dayEnd
+      const placed = timeline([...items, candidate], startMin).find((x) => x.item === candidate)
+      // Ligger den i en annan uppgifts ruta tar den ingen egen tid.
+      const fits = !placed || placed.end <= dayEnd
       // Brådskande tas alltid med. Annars i tur och ordning tills dagen är full;
       // en ensam lång uppgift får ändå plats om dagen annars är tom.
       if (urgent || fits || taken === 0) {
@@ -236,6 +237,7 @@ export interface Slot {
   item: PlannedItem
   start: number // minuter efter midnatt
   end: number
+  children?: PlannedItem[] // uppgifter som görs tillsammans med den här (t.ex. handla med Kathrin)
 }
 
 /** Klockslaget för en uppgift: det man dragit den till, annars aktivitetens eget. */
@@ -248,7 +250,12 @@ export const fmtMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart
  * Lägger ut dagens uppgifter på klockan, som i en almanacka.
  * Prioritet 1 ligger på sin tid; övriga läggs i ordning i luckorna, med 10 minuters paus emellan.
  */
-export function timeline(items: PlannedItem[], startMin: number, pause = 10): Slot[] {
+export function timeline(all: PlannedItem[], startMin: number, pause = 10): Slot[] {
+  // Uppgifter som lagts i en annan uppgifts ruta tar ingen egen tid.
+  const ids = new Set(all.map((i) => i.instance.id))
+  const isChild = (i: PlannedItem) => !!i.instance.withId && i.instance.withId !== i.instance.id && ids.has(i.instance.withId)
+  const children = all.filter(isChild)
+  const items = all.filter((i) => !isChild(i))
   const start0 = Math.ceil(startMin / 5) * 5
   // 1. Prioritet 1 ligger alltid på sin tid.
   const busy: Slot[] = items
@@ -276,6 +283,10 @@ export function timeline(items: PlannedItem[], startMin: number, pause = 10): Sl
     cursor = firstFree(cursor, it.activity.minutes)
     busy.push({ item: it, start: cursor, end: cursor + it.activity.minutes })
     cursor += it.activity.minutes + pause
+  }
+  for (const b of busy) {
+    const kids = children.filter((c) => c.instance.withId === b.item.instance.id)
+    if (kids.length) b.children = kids
   }
   return busy.sort((a, b) => a.start - b.start)
 }

@@ -137,3 +137,16 @@ describe('symboler', () => {
       .toEqual(['🏃', '🎤', '🧺', '🧽', '🛒', '🧹', '🪶', '🏫', '🍳', '🛁'])
   })
 })
+
+describe('tillsammans med', () => {
+  it('en uppgift i en annan uppgifts ruta tar ingen egen tid', () => {
+    let s = generate(state([
+      base({ name: 'Kathrin', priority: 1, time: '10:00', minutes: 60 }),
+      base({ name: 'Handla', priority: 3, minutes: 45 }),
+    ]), '2026-12-09')
+    const kat = s.instances.find((i) => i.activityId === s.activities[0].id)!
+    s = { ...s, instances: s.instances.map((i) => (i.id === kat.id ? i : { ...i, withId: kat.id, pinnedDay: '2026-12-09' })) }
+    const t = timeline(plan(s, '2026-12-09', 1)[0].items, 9 * 60)
+    expect(t.map((x) => [x.item.activity.name, x.start, x.children?.map((c) => c.activity.name)])).toEqual([['Kathrin', 600, ['Handla']]])
+  })
+})
