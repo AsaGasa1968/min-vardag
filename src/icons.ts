@@ -38,7 +38,7 @@ export const ICONS: { icon: string; words: string[] }[] = [
   { icon: '🐕', words: ['hund', 'katt', 'djur'] },
   { icon: '🚿', words: ['duscha', 'tvätta sig', 'hygien'] },
   { icon: '😴', words: ['vila', 'paus'] },
-  { icon: '⭐', words: [] },
+  { icon: '✝️', words: ['kyrka', 'gudstjänst', 'mässa', 'bön'] },
 ]
 
 export function guessIcon(name: string, category = ''): string {
@@ -48,10 +48,11 @@ export function guessIcon(name: string, category = ''): string {
   for (const { icon, words } of ICONS) for (const w of words) if (n.includes(w) && w.length > len) { best = icon; len = w.length }
   if (best) return best
   const c = category.toLowerCase()
-  if (c.includes('fritid')) return '⭐'
+  if (c.includes('fritid')) return '🎈'
   if (c.includes('hem')) return '🏠'
   if (c.includes('ärende')) return '🛍️'
   return '📌'
 }
 
-export const iconOf = (a: Activity) => a.icon || guessIcon(a.name, a.category)
+// Stjärnan byttes mot ett kors; en redan vald stjärna visas som kors.
+export const iconOf = (a: Activity) => (a.icon === '⭐' ? '✝️' : a.icon) || guessIcon(a.name, a.category)
