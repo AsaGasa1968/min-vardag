@@ -68,7 +68,7 @@ export function Today({ state, today, person, date, update }: Props) {
 
   // Håll ner en uppgift en stund och dra den upp eller ner för att ändra tiden.
   type Rect = { id: string; top: number; bottom: number; mid: number; child: boolean }
-  type Drag = { id: string; startY: number; dy: number; mids: Rect[] }
+  type Drag = { id: string; startX: number; startY: number; dx: number; dy: number; mids: Rect[] }
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   dragRef.current = drag
@@ -143,7 +143,7 @@ export function Today({ state, today, person, date, update }: Props) {
     const cancelPress = () => { if (press.current) { clearTimeout(press.current.timer); press.current = null } }
     const move = (e: PointerEvent) => {
       const d = dragRef.current
-      if (d) { setDrag({ ...d, dy: e.clientY - d.startY }); return }
+      if (d) { setDrag({ ...d, dx: Math.min(0, e.clientX - d.startX), dy: e.clientY - d.startY }); return }
       const sw = swipeRef.current
       if (sw) { setSwipe({ ...sw, dx: Math.min(0, e.clientX - sw.x) }); return }
       const p = press.current
@@ -173,7 +173,9 @@ export function Today({ state, today, person, date, update }: Props) {
       suppressClick.current = true
       setTimeout(() => { suppressClick.current = false }, 400)
       setDrag(null)
-      dropRef.current(d)
+      // Uppgiften hålls in och dras åt vänster: ta bort den i stället för att flytta den.
+      if (e.type === 'pointerup' && d.dx < -110 && Math.abs(d.dx) > Math.abs(d.dy)) { removeRef.current(d.id); return }
+      if (e.type === 'pointerup') dropRef.current(d)
     }
     const touchMove = (e: TouchEvent) => { if (dragRef.current) e.preventDefault() }
     window.addEventListener('pointermove', move)
@@ -191,7 +193,7 @@ export function Today({ state, today, person, date, update }: Props) {
 
   const startPress = (e: React.PointerEvent, id: string) => {
     if (e.button !== 0) return
-    const y = e.clientY
+    const y = e.clientY, x = e.clientX
     const timer = window.setTimeout(() => {
       press.current = null
       const mids = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])].map((el) => {
@@ -199,7 +201,7 @@ export function Today({ state, today, person, date, update }: Props) {
         return { id: el.dataset.slot!, top: r.top, bottom: r.bottom, mid: r.top + r.height / 2, child: el.dataset.child === '1' }
       })
       navigator.vibrate?.(30)
-      setDrag({ id, startY: y, dy: 0, mids })
+      setDrag({ id, startX: x, startY: y, dx: 0, dy: 0, mids })
     }, 450)
     press.current = { id, x: e.clientX, y, timer }
   }
@@ -224,12 +226,14 @@ export function Today({ state, today, person, date, update }: Props) {
     'data-child': child ? '1' : undefined,
     onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); startPress(e, id) },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-    style: drag?.id === id ? { transform: `translateY(${drag.dy}px)` }
+    style: drag?.id === id ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, opacity: Math.max(0.3, 1 + drag.dx / 300) }
       : swipe?.id === id ? { transform: `translateX(${swipe.dx}px)`, opacity: Math.max(0.3, 1 + swipe.dx / 300) } : undefined,
   })
-  const into = drag ? intoTarget(drag) : undefined
+  const leftOut = !!drag && drag.dx < -60 && Math.abs(drag.dx) > Math.abs(drag.dy)
+  const into = drag && !leftOut ? intoTarget(drag) : undefined
   const dropCls = (id: string) => {
     if (!drag || drag.id === id) return drag?.id === id ? ' dragging' : ''
+    if (leftOut) return ''
     if (into) return into === id ? ' drop-into' : ''
     const idx = othersOrder.indexOf(id)
     if (idx === target) return ' drop-before'
