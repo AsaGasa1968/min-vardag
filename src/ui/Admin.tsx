@@ -141,26 +141,3 @@ function AllActivities({ state, update }: Omit<Props, 'tab' | 'today'>) {
     </>
   )
 }
-
-export function Pin({ state, update, onOk }: { state: State; update: Props['update']; onOk: () => void }) {
-  const [v, setV] = useState('')
-  const [err, setErr] = useState('')
-  const isNew = !state.settings.pin
-  const submit = () => {
-    if (v.length < 4) return setErr('Minst fyra siffror.')
-    if (isNew) { update((s) => ({ ...s, settings: { ...s.settings, pin: v } })); onOk(); return }
-    if (v === state.settings.pin) onOk()
-    else setErr('Fel kod.')
-  }
-  return (
-    <div className="screen">
-      <button className="link" onClick={() => go('/')}>‹ Axels vy</button>
-      <h1>Admin</h1>
-      <p>{isNew ? 'Välj en kod så att bara du kommer åt den här delen.' : 'Skriv din kod.'}</p>
-      <input type="password" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} autoFocus />
-      {err && <p className="error">{err}</p>}
-      <button className="btn big full" onClick={submit}>{isNew ? 'Spara kod' : 'Öppna'}</button>
-    </div>
-  )
-}
-

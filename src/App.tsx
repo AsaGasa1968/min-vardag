@@ -6,7 +6,7 @@ import { Today } from './ui/Today'
 import { Week } from './ui/Week'
 import { ActivityView } from './ui/ActivityView'
 import { ActivityForm } from './ui/ActivityForm'
-import { Admin, Pin } from './ui/Admin'
+import { Admin } from './ui/Admin'
 import { go } from './ui/common'
 import { Login } from './ui/Login'
 
@@ -23,7 +23,6 @@ function useRoute() {
 export default function App() {
   const { state, today, update, user, status } = useStore()
   const route = useRoute()
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem('asa') === '1')
 
   // Påminnelser: 30 minuter före prioritet 1, och när en väntetid är slut.
   useEffect(() => {
@@ -53,7 +52,6 @@ export default function App() {
   const [first, second, third] = route
   if (first === 'a' && second) return <ActivityView state={state} today={today} instanceId={decodeURIComponent(second)} update={update} />
   if (first === 'asa') {
-    if (!unlocked) return <Pin state={state} update={update} onOk={() => { sessionStorage.setItem('asa', '1'); setUnlocked(true) }} />
     if (second === 'ny') return <ActivityForm key="ny" state={state} today={today} update={update} />
     if (second === 'andra' && third) return <ActivityForm key={third} state={state} today={today} activityId={third} update={update} />
     if (second === 'kopiera' && third) return <ActivityForm key={'k' + third} state={state} today={today} copyFrom={third} update={update} />
