@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
-import type { State } from '../types'
+import type { Priority, State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
@@ -33,6 +33,16 @@ export function Today({ state, today, person, date, update }: Props) {
     }))
   const doToday = (id: string) =>
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, moves: 0, pinnedDay: today, notBefore: undefined } : i)) }))
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+  const remove = (id: string) =>
+    update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, status: 'removed' } : i)) }))
+  // Ny prioritet: räknaren nollställs och uppgiften planeras om efter den nya prioriteten.
+  const setPrio = (id: string, activityId: string, p: Priority) =>
+    update((s) => ({
+      ...s,
+      activities: s.activities.map((a) => (a.id === activityId ? { ...a, priority: p } : a)),
+      instances: s.instances.map((i) => (i.id === id ? { ...i, moves: 0 } : i)),
+    }))
   const planIn = (id: string, date: string) =>
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, moves: 0, pinnedDay: date, notBefore: date } : i)) }))
 
@@ -163,21 +173,32 @@ export function Today({ state, today, person, date, update }: Props) {
         <button className="nav-arrow" aria-label={t('Nästa dag')} onClick={() => go(offset + 1 === 0 ? '/' : `/dag/${addDays(shown, 1)}`)} disabled={offset >= HORIZON_DAYS - 1}>›</button>
       </div>
 
-      {attention.map((i) => {
+      {attention[0] && (() => {
+        // Har något skjutits upp två gånger måste Axel bestämma sig direkt.
+        const i = attention[0]
         const a = actById.get(i.activityId)!
         return (
-          <div key={i.id} className="card warn">
-            <p>{t('{name} har flyttats {n} gånger.', { name: '\u0000', n: i.moves }).split('\u0000').map((part, k) => k === 0 ? part : <span key={k}><strong>{a.name}</strong>{part}</span>)}</p>
-            <div className="row">
-              <button className="btn" onClick={() => doToday(i.id)}>{t('Gör den idag')}</button>
-              <label className="btn ghost">
-                {t('Planera in den')}
+          <div className="modal-bg" role="dialog" aria-modal="true">
+            <div className="modal">
+              <h2><PrioDot p={a.priority} /> {a.name}</h2>
+              <p>{t('Den här har skjutits upp {n} gånger. Vad vill du göra?', { n: i.moves })}</p>
+              <button className="btn big go full" onClick={() => doToday(i.id)}>{t('Gör den idag')}</button>
+              <label className="btn big ghost full">
+                {t('Planera in en annan dag')}
                 <input type="date" min={addDays(today, 1)} className="hidden-date" onChange={(e) => e.target.value && planIn(i.id, e.target.value)} />
               </label>
+              <label className="modal-field">{t('Ändra prioritet')}
+                <select value={a.priority} onChange={(e) => setPrio(i.id, a.id, Number(e.target.value) as Priority)}>
+                  {([2, 3, 4, 5] as Priority[]).map((p) => <option key={p} value={p}>{p} – {PRIO[p].label}</option>)}
+                </select>
+              </label>
+              {confirmRemove === i.id
+                ? <button className="btn big danger full" onClick={() => remove(i.id)}>{t('Ja, ta bort')}</button>
+                : <button className="btn big ghost full" onClick={() => setConfirmRemove(i.id)}>{t('Ta bort den')}</button>}
             </div>
           </div>
         )
-      })}
+      })()}
 
       {(() => {
         const doneRows = done.map((i) => {
