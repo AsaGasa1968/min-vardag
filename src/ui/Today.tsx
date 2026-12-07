@@ -1,3 +1,4 @@
+import { tr } from '../translate'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import type { Priority, State } from '../types'
@@ -85,7 +86,7 @@ export function Today({ state, today, person, date, update }: Props) {
   removeRef.current = (id: string) => {
     const it = day.items.find((x) => x.instance.id === id)
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, status: 'removed' } : i)) }))
-    setRemoved({ id, name: it?.activity.name ?? '' })
+    setRemoved({ id, name: tr(it?.activity.name) })
   }
   const undoRemove = (id: string) => {
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, status: 'open' } : i)) }))
@@ -229,7 +230,7 @@ export function Today({ state, today, person, date, update }: Props) {
         {kids.map((k) => (
           <li key={k.instance.id} className={`group-kid${drag?.id === k.instance.id ? ' dragging' : ''}`} {...dragProps(k.instance.id, true)}>
             <button onClick={() => open(k.instance.id)}>
-              <PrioDot p={k.activity.priority} /> <Icon a={k.activity} /> {k.activity.name}{k.instance.note && ' 📝'}
+              <PrioDot p={k.activity.priority} /> <Icon a={k.activity} /> {tr(k.activity.name)}{k.instance.note && ' 📝'}
             </button>
           </li>
         ))}
@@ -280,7 +281,7 @@ export function Today({ state, today, person, date, update }: Props) {
         return (
           <div className="modal-bg" role="dialog" aria-modal="true">
             <div className="modal">
-              <h2><Icon a={a} /> {a.name}</h2>
+              <h2><Icon a={a} /> {tr(a.name)}</h2>
               <p>{t('Den här har skjutits upp {n} gånger. Vad vill du göra?', { n: i.moves })}</p>
               <button className="btn big go full" onClick={() => doToday(i.id)}>{t('Gör den idag')}</button>
               <label className="btn big ghost full">
@@ -303,7 +304,7 @@ export function Today({ state, today, person, date, update }: Props) {
       {(() => {
         const doneRows = done.map((i) => {
           const d = new Date(i.doneAt!)
-          return { key: i.id, start: d.getHours() * 60 + d.getMinutes(), name: actById.get(i.activityId)?.name ?? '' }
+          return { key: i.id, start: d.getHours() * 60 + d.getMinutes(), name: tr(actById.get(i.activityId)?.name) }
         })
         type Row = { kind: 'slot'; start: number; slot: (typeof slots)[number] } | { kind: 'done'; start: number; key: string; name: string }
         const rows: Row[] = [
@@ -331,7 +332,7 @@ export function Today({ state, today, person, date, update }: Props) {
                     <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                     <div className="now-card">
                       <span className="now-label">{t('Nu')}</span>
-                      <span className="now-name"><PrioDot p={a.priority} /> <Icon a={a} /> {a.name}</span>
+                      <span className="now-name"><PrioDot p={a.priority} /> <Icon a={a} /> {tr(a.name)}</span>
                       {renderKids(kids)}
                       <span className="muted">
                         {item.fixed && t('Pågår till {t}', { t: fmtMin(end) })}
@@ -354,7 +355,7 @@ export function Today({ state, today, person, date, update }: Props) {
                   <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                   <div className={`day-group${kids?.length ? ' has-kids' : ''}`}>
                     <button className="day-name" onClick={() => open(item.instance.id)}>
-                      <PrioDot p={a.priority} /> <Icon a={a} /> {a.name}{item.instance.note && <span className="note-mark" title={item.instance.note}> 📝</span>}
+                      <PrioDot p={a.priority} /> <Icon a={a} /> {tr(a.name)}{item.instance.note && <span className="note-mark" title={item.instance.note}> 📝</span>}
                     </button>
                     {renderKids(kids)}
                   </div>

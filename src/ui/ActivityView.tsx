@@ -1,3 +1,4 @@
+import { tr } from '../translate'
 import { useEffect, useRef, useState } from 'react'
 import type { State } from '../types'
 import { addDays, relativeDay } from '../dates'
@@ -50,7 +51,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
       const ends = new Date(Date.now() + step.waitMinutes * 60_000)
       await askPermission()
       const next = act.steps[act.steps.indexOf(step) + 1]
-      schedule(`${inst.id}:${stepId}`, ends, act.name, step.reminderText || (next ? next.text : t('Nu är det klart')), `#/a/${inst.id}`)
+      schedule(`${inst.id}:${stepId}`, ends, tr(act.name), tr(step.reminderText) || (next ? tr(next.text) : t('Nu är det klart')), `#/a/${inst.id}`)
       update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === inst.id ? { ...i, doneSteps: [...i.doneSteps, stepId], timers: { ...i.timers, [stepId]: ends.toISOString() } } : i)) }))
       return
     }
@@ -78,7 +79,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
   return (
     <div className="screen">
       <button className="link" onClick={() => go('/')}>{t('‹ Idag')}</button>
-      <h1 className={`title ${PRIO[act.priority].cls}-text`}><Icon a={act} /> {act.name}</h1>
+      <h1 className={`title ${PRIO[act.priority].cls}-text`}><Icon a={act} /> {tr(act.name)}</h1>
       <p className="muted">
         {t('Cirka {n} min', { n: act.minutes })}
         {act.priority === 1 && (inst.time ?? act.time) && ` · ${t('kl. {t}', { t: inst.time ?? act.time! })}`}
@@ -114,15 +115,15 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
           return (
             <li key={st.id} className={checked ? 'checked' : ''}>
               <div className="step-row">
-                <input type="checkbox" checked={checked} onChange={() => toggle(st.id)} aria-label={st.text} />
+                <input type="checkbox" checked={checked} onChange={() => toggle(st.id)} aria-label={tr(st.text)} />
                 <button className="step-text" onClick={() => setOpen(open === st.id ? null : st.id)}>
-                  {st.text}
+                  {tr(st.text)}
                   {(st.detail || st.waitMinutes) && <span className="muted small"> {open === st.id ? '▾' : '▸'}</span>}
                 </button>
               </div>
               {open === st.id && (
                 <div className="detail">
-                  {st.detail && <p>{st.detail}</p>}
+                  {st.detail && <p>{tr(st.detail)}</p>}
                   {st.waitMinutes && <p className="muted small">{t('När du bockar av det här steget får du en påminnelse efter {n} minuter.', { n: st.waitMinutes })}</p>}
                 </div>
               )}

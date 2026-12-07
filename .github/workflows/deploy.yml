@@ -28,3 +28,15 @@ jobs:
           echo "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           npx --yes firebase-tools@latest deploy --only hosting,firestore:rules --project min-vardag --non-interactive
+      # Översättningen kräver Blaze-planen. Fungerar den inte än publiceras resten av appen ändå.
+      - name: Publicera översättningen
+        continue-on-error: true
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json"
+          gcloud services enable translate.googleapis.com --project min-vardag
+          (cd functions && npm ci)
+          npx --yes firebase-tools@latest deploy --only functions --project min-vardag --non-interactive --force

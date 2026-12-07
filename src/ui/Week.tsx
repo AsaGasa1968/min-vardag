@@ -1,3 +1,4 @@
+import { tr } from '../translate'
 import { t } from '../i18n'
 import type { State } from '../types'
 import { addDays, diffDays, longDate, startOfWeek, toDay } from '../dates'
@@ -50,15 +51,15 @@ export function Week({ state, today, person, week }: Props) {
               {longDate(d)}{offset === 0 && <span className="today-tag">{t('Idag')}</span>}
             </button>
             <ul className="week-items">
-              {done.map((i) => <li key={i.id} className="done">✓ {actById.get(i.activityId)?.name}</li>)}
+              {done.map((i) => <li key={i.id} className="done">✓ {tr(actById.get(i.activityId)?.name)}</li>)}
               {slots.map(({ item, start, end, children }) => [
                 <li key={item.instance.id} className={`${item.fixed ? 'fixed' : ''} ${PRIO[item.activity.priority].cls}-bar`}>
                   <span className="week-time">{fmtMin(start)}–{fmtMin(end)}</span>
-                  <PrioDot p={item.activity.priority} /> <Icon a={item.activity} /> {item.activity.name}
+                  <PrioDot p={item.activity.priority} /> <Icon a={item.activity} /> {tr(item.activity.name)}
                 </li>,
                 ...(children ?? []).map((c) => (
                   <li key={c.instance.id} className="week-kid">
-                    <PrioDot p={c.activity.priority} /> <Icon a={c.activity} /> {c.activity.name}
+                    <PrioDot p={c.activity.priority} /> <Icon a={c.activity} /> {tr(c.activity.name)}
                   </li>
                 )),
               ])}

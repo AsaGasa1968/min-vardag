@@ -1,3 +1,4 @@
+import { tr, useTranslations } from './translate'
 import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import { useStore } from './store'
@@ -23,6 +24,7 @@ function useRoute() {
 
 export default function App() {
   const { state, today, update, user, status } = useStore()
+  useTranslations(state, status === 'ready')
   const route = useRoute()
 
   // Påminnelser: 1 timme och 30 minuter före prioritet 1, och när en väntetid är slut.
@@ -34,7 +36,7 @@ export default function App() {
         const [h, m] = time.split(':').map(Number)
         for (const [before, text] of [[60, t('Om 1 timme')], [30, t('Om 30 minuter')]] as const) {
           const at = new Date(); at.setHours(h, m - before, 0, 0)
-          schedule(`p1:${it.instance.id}:${time}:${before}`, at, `${it.activity.name} ${t('kl. {t}', { t: time })}`, text, `#/a/${it.instance.id}`)
+          schedule(`p1:${it.instance.id}:${time}:${before}`, at, `${tr(it.activity.name)} ${t('kl. {t}', { t: time })}`, text, `#/a/${it.instance.id}`)
         }
       }
     }
@@ -46,7 +48,7 @@ export default function App() {
         if (!a) continue
         const idx = a.steps.findIndex((s) => s.id === stepId)
         const next = a.steps[idx + 1]
-        schedule(`${i.id}:${stepId}`, new Date(ends), a.name, a.steps[idx]?.reminderText || (next ? next.text : t('Nu är det klart')), `#/a/${i.id}`)
+        schedule(`${i.id}:${stepId}`, new Date(ends), tr(a.name), tr(a.steps[idx]?.reminderText) || (next ? tr(next.text) : t('Nu är det klart')), `#/a/${i.id}`)
       }
     }
   }, [state, today])

@@ -1,3 +1,4 @@
+import { tr } from '../translate'
 import { t } from '../i18n'
 import { useState } from 'react'
 import type { Priority, State } from '../types'
@@ -51,7 +52,7 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
           const a = actById.get(i.activityId)!
           return (
             <div key={i.id} className="card warn">
-              <p><PrioDot p={a.priority} /> {t('{name} har flyttats {n} gånger.', { name: '\u0000', n: i.moves }).split('\u0000').map((part, k) => k === 0 ? part : <span key={k}><strong>{a.name}</strong>{part}</span>)}</p>
+              <p><PrioDot p={a.priority} /> {t('{name} har flyttats {n} gånger.', { name: '\u0000', n: i.moves }).split('\u0000').map((part, k) => k === 0 ? part : <span key={k}><strong>{tr(a.name)}</strong>{part}</span>)}</p>
               <div className="row wrap">
                 <button className="btn" onClick={() => patchInst(i.id, { moves: 0, pinnedDay: today, notBefore: undefined })}>{t('Gör den idag')}</button>
                 <label className="btn ghost">{t('Planera in')}
@@ -73,12 +74,12 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
           {todayPlan.items.map((it) => (
             <li key={it.instance.id} className="item">
               <PrioDot p={it.activity.priority} /> <Icon a={it.activity} />
-              <span className="grow">{timeOf(it) && it.fixed ? `${timeOf(it)} ` : ''}{it.activity.name}</span>
+              <span className="grow">{timeOf(it) && it.fixed ? `${timeOf(it)} ` : ''}{tr(it.activity.name)}</span>
               <span className="muted small">{t('kvar')}</span>
             </li>
           ))}
-          {doneToday.map((i) => <li key={i.id} className="item done">✓ {actById.get(i.activityId)?.name}</li>)}
-          {notToday.map((i) => <li key={i.id} className="item muted">{t('"Inte idag": {name}', { name: actById.get(i.activityId)?.name ?? '' })}</li>)}
+          {doneToday.map((i) => <li key={i.id} className="item done">✓ {tr(actById.get(i.activityId)?.name)}</li>)}
+          {notToday.map((i) => <li key={i.id} className="item muted">{t('"Inte idag": {name}', { name: tr(actById.get(i.activityId)?.name) })}</li>)}
         </ul>
       </section>
 
@@ -117,13 +118,13 @@ function AllActivities({ state, update }: Omit<Props, 'tab' | 'today'>) {
       <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Sök, till exempel tvätta eller kök')} />
       {cats.map((c) => (
         <section key={c}>
-          <h2>{c}</h2>
+          <h2>{tr(c)}</h2>
           <ul className="list">
             {list.filter((a) => a.category === c).sort((x, y) => x.priority - y.priority || x.name.localeCompare(y.name)).map((a) => (
               <li key={a.id} className={`admin-item ${a.paused ? 'paused' : ''}`}>
                 <button className="item" onClick={() => go(`/asa/andra/${a.id}`)}>
                   <PrioDot p={a.priority} /> <Icon a={a} />
-                  <span className="grow">{a.name}{a.paused && t(' (pausad)')}<br />
+                  <span className="grow">{tr(a.name)}{a.paused && t(' (pausad)')}<br />
                     <span className="muted small">{PRIO[a.priority].label} · {a.minutes} min · {recurrenceText(a.recurrence)}{a.time ? ` · ${a.time}` : ''}{a.person !== 'Axel' ? ` · ${a.person}` : ''}</span>
                   </span>
                 </button>

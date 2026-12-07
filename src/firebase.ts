@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth'
 import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore'
+import { getFunctions, httpsCallable } from 'firebase/functions'
 import type { State } from './types'
 
 // Firebase-projektets webbinställningar. De är inte hemliga; åtkomsten styrs av firestore.rules.
@@ -51,4 +52,9 @@ export function watchState(cb: (s: State | null) => void, onError: (e: Error) =>
 export function saveState(s: State) {
   // Hela planeringen sparas som ett dokument; för en familj är det gott om plats.
   return setDoc(stateDoc, { json: JSON.stringify(s), updatedAt: new Date().toISOString(), by: auth.currentUser?.email ?? '' })
+}
+
+const oversatt = httpsCallable<{ texts: string[]; lang: string }, Record<string, string>>(getFunctions(app, 'europe-west1'), 'oversatt')
+export async function callTranslate(texts: string[], lang: string) {
+  return (await oversatt({ texts, lang })).data
 }
