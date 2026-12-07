@@ -1,5 +1,6 @@
 import { t } from '../i18n'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { suggest } from '../translate'
 import type { Activity, Priority, Recurrence, State, Step } from '../types'
 import { DAY_NAMES } from '../dates'
 import { newId } from '../seed'
@@ -32,6 +33,22 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
   const [newCat, setNewCat] = useState('')
   const [error, setError] = useState('')
   const [minutesText, setMinutesText] = useState(() => String(a.minutes))
+  // Namnet på andra språk: tomt = Googles översättning (visas som förslag), ifyllt = egen rättelse.
+  type L = 'en' | 'de' | 'es'
+  const LANG_ROWS: { code: L; flag: string }[] = [{ code: 'en', flag: '🇬🇧' }, { code: 'de', flag: '🇩🇪' }, { code: 'es', flag: '🇪🇸' }]
+  const [names, setNames] = useState<Record<L, string>>(() => {
+    const tr = state.settings.translations ?? {}
+    const n = existing && !copyFrom ? existing.name : ''
+    return { en: tr.en?.[n] ?? '', de: tr.de?.[n] ?? '', es: tr.es?.[n] ?? '' }
+  })
+  const [suggestions, setSuggestions] = useState<Partial<Record<L, string>>>({})
+  const loadSuggestions = async (name: string) => {
+    if (!name.trim()) return
+    const out: Partial<Record<L, string>> = {}
+    for (const l of LANG_ROWS) out[l.code] = await suggest(name.trim(), l.code)
+    setSuggestions(out)
+  }
+  useEffect(() => { loadSuggestions(a.name) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof Activity>(k: K, v: Activity[K]) => setA((x) => ({ ...x, [k]: v }))
 
   const setRecKind = (kind: RecKind) => {
@@ -47,6 +64,17 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
     set('steps', steps)
   }
 
+  const saveNames = (prev: State['settings']['translations'], oldName: string | undefined, newName: string) => {
+    const next = { ...(prev ?? {}) }
+    for (const { code } of LANG_ROWS) {
+      const m = { ...(next[code] ?? {}) }
+      if (oldName && oldName !== newName) delete m[oldName]
+      if (names[code].trim()) m[newName] = names[code].trim()
+      else delete m[newName]
+      next[code] = m
+    }
+    return next
+  }
   const save = () => {
     if (!a.name.trim()) return setError(t('Skriv ett namn.'))
     if (!(Number(minutesText) > 0)) return setError(t('Skriv hur många minuter det tar.'))
@@ -63,7 +91,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
       const categories = s.settings.categories.includes(clean.category) ? s.settings.categories : [...s.settings.categories, clean.category]
       return {
         ...s,
-        settings: { ...s.settings, categories },
+        settings: { ...s.settings, categories, translations: saveNames(s.settings.translations, existing && !copyFrom ? existing.name : undefined, clean.name) },
         instances,
         activities: isNew ? [...s.activities, clean] : s.activities.map((x) => (x.id === clean.id ? clean : x)),
       }
@@ -78,7 +106,16 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
 
       <fieldset>
         <legend>{t('1. Vad ska göras?')}</legend>
-        <label>{t('Namn')}<input value={a.name} onChange={(e) => set('name', e.target.value)} placeholder={t('Städa köket')} /></label>
+        <label>{t('Namn')}<input value={a.name} onChange={(e) => set('name', e.target.value)} onBlur={(e) => loadSuggestions(e.target.value)} placeholder={t('Städa köket')} /></label>
+        <details className="name-langs">
+          <summary>{t('Namnet på andra språk')}</summary>
+          <p className="muted small">{t('Lämna tomt för att använda den automatiska översättningen. Skriv något för att rätta den.')}</p>
+          {LANG_ROWS.map((l) => (
+            <label key={l.code} className="name-lang"><span className="flag">{l.flag}</span>
+              <input value={names[l.code]} placeholder={suggestions[l.code] ?? ''} onChange={(e) => setNames((n) => ({ ...n, [l.code]: e.target.value }))} />
+            </label>
+          ))}
+        </details>
         <div className="icon-pick">
           <span className="icon-pick-label">{t('Symbol')}</span>
           <div className="icon-grid">

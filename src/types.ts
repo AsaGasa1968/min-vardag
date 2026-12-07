@@ -66,6 +66,7 @@ export interface Settings {
   dayStart?: string // HH:MM, när dagen börjar
   dayEnd?: string // HH:MM, när dagen slutar
   migrations?: string[]
+  translations?: Partial<Record<'en' | 'de' | 'es', Record<string, string>>> // egna rättade översättningar: svensk text -> översättning
   pin?: string
   categories: string[]
   people: string[]

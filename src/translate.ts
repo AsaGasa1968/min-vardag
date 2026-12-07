@@ -10,10 +10,22 @@ let cache: Record<string, string> = (() => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} }
 })()
 
-/** Visar texten på valt språk om den har översatts, annars som den skrevs. */
+let overrides: Record<string, string> = {}
+
+/** Visar texten på valt språk: egen rättad översättning först, sedan Googles, annars som den skrevs. */
 export function tr(text?: string): string {
   if (!text) return ''
-  return cache[text] ?? text
+  return overrides[text] ?? cache[text] ?? text
+}
+
+/** Googles förslag på ett annat språk (används i formuläret för att rätta översättningar). */
+export async function suggest(text: string, to: 'en' | 'de' | 'es'): Promise<string | undefined> {
+  try {
+    const { callTranslate } = await import('./firebase')
+    return (await callTranslate([text], to))[text]
+  } catch {
+    return undefined
+  }
 }
 
 function textsOf(state: State): string[] {
@@ -36,6 +48,7 @@ const failedAt = new Map<string, number>()
 /** Ser till att allt som visas finns översatt. Ritar om appen när nya översättningar kommit. */
 export function useTranslations(state: State, signedIn: boolean) {
   const [, setVersion] = useState(0)
+  if (lang !== 'sv') overrides = state.settings.translations?.[lang] ?? {}
   useEffect(() => {
     if (lang === 'sv' || !signedIn || running) return
     const missing = textsOf(state).filter((t) => !(t in cache) && Date.now() - (failedAt.get(t) ?? 0) > 10 * 60_000)

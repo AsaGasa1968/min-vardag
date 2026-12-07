@@ -199,3 +199,8 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .day-row, .group-kid { touch-action: pan-y; }
 .toast { position: fixed; left: 12px; right: 12px; bottom: 70px; z-index: 40; background: #1d2939; color: #fff; border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
 .toast button { background: none; border: 0; color: #8fb3ff; font: inherit; font-weight: 800; cursor: pointer; padding: 6px 8px; }
+.name-langs { margin: 4px 0 10px; }
+.name-langs summary { cursor: pointer; color: var(--accent); font-size: .95rem; }
+.name-lang { display: flex; flex-direction: row !important; align-items: center; gap: 8px; margin: 6px 0; }
+.name-lang .flag { font-size: 1.4rem; }
+.name-lang input { flex: 1; }

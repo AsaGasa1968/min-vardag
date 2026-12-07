@@ -134,6 +134,8 @@ const D: Record<string, Tr> = {
   'Skriv här vad ni ska prata om eller vad som ska tas upp.': { en: 'Write what you want to talk about or work on.', de: 'Schreib hier, worüber ihr sprechen wollt.', es: 'Escribe de qué queréis hablar o qué tratar.' },
   'Tidigare anteckningar': { en: 'Earlier notes', de: 'Frühere Notizen', es: 'Notas anteriores' },
   'Anteckningsfält (till exempel vad man ska ta upp på terapin)': { en: 'Notes field (e.g. what to bring up in therapy)', de: 'Notizfeld (z. B. was man in der Therapie ansprechen will)', es: 'Campo de notas (p. ej. qué tratar en terapia)' },
+  'Namnet på andra språk': { en: 'Name in other languages', de: 'Name in anderen Sprachen', es: 'Nombre en otros idiomas' },
+  'Lämna tomt för att använda den automatiska översättningen. Skriv något för att rätta den.': { en: 'Leave empty to use the automatic translation. Type something to correct it.', de: 'Leer lassen für die automatische Übersetzung. Etwas eintragen, um sie zu korrigieren.', es: 'Déjalo vacío para usar la traducción automática. Escribe algo para corregirla.' },
   'Kategori': { en: 'Category', de: 'Kategorie', es: 'Categoría' },
   'Ny kategori': { en: 'New category', de: 'Neue Kategorie', es: 'Nueva categoría' },
   'Lägg till': { en: 'Add', de: 'Hinzufügen', es: 'Añadir' },
