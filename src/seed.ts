@@ -90,6 +90,16 @@ const MIGRATIONS: { name: string; apply: (s: State) => State }[] = [
             ],
           },
   },
+  {
+    // Åsa 2026-12-07: larm med ljud när tvätten är klar, så att den inte glöms.
+    name: 'tvatt-larm',
+    apply: (s) => ({
+      ...s,
+      activities: s.activities.map((a) =>
+        /tvätt/i.test(a.name) ? { ...a, steps: a.steps.map((st) => (st.waitMinutes ? { ...st, alarm: true } : st)) } : a,
+      ),
+    }),
+  },
 ]
 
 export function migrate(s: State): { state: State; changed: boolean } {

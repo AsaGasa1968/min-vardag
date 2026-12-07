@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { State } from '../types'
 import { addDays, relativeDay } from '../dates'
 import { askPermission, cancel, schedule } from '../notify'
+import { enablePush, pushOn, pushWanted } from '../push'
 import { Icon, PRIO, go, hasNotes } from './common'
 import { longDate } from '../dates'
 import { locale, t } from '../i18n'
@@ -49,7 +50,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
     const checking = !inst.doneSteps.includes(stepId)
     if (checking && step.waitMinutes) {
       const ends = new Date(Date.now() + step.waitMinutes * 60_000)
-      await askPermission()
+      if (await askPermission()) { if (pushWanted() && !pushOn()) enablePush() }
       const next = act.steps[act.steps.indexOf(step) + 1]
       schedule(`${inst.id}:${stepId}`, ends, tr(act.name), tr(step.reminderText) || (next ? tr(next.text) : t('Nu är det klart')), `#/a/${inst.id}`)
       update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === inst.id ? { ...i, doneSteps: [...i.doneSteps, stepId], timers: { ...i.timers, [stepId]: ends.toISOString() } } : i)) }))
@@ -62,7 +63,8 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
         if (i.id !== inst.id) return i
         const timers = { ...i.timers }
         if (!checking) delete timers[stepId]
-        return { ...i, timers, doneSteps: checking ? [...i.doneSteps, stepId] : i.doneSteps.filter((x) => x !== stepId) }
+        const alarmsOff = checking ? i.alarmsOff : i.alarmsOff?.filter((x) => x !== stepId)
+        return { ...i, timers, alarmsOff, doneSteps: checking ? [...i.doneSteps, stepId] : i.doneSteps.filter((x) => x !== stepId) }
       }),
     }))
   }

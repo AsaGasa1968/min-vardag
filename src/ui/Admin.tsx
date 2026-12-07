@@ -1,6 +1,7 @@
 import { tr } from '../translate'
 import { t } from '../i18n'
 import { useState } from 'react'
+import { disablePush, enablePush, pushOn } from '../push'
 import type { Priority, State } from '../types'
 import { addDays, startOfWeek } from '../dates'
 import { needsAttention, plan, timeOf } from '../engine'
@@ -99,6 +100,7 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
             onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dayEnd: e.target.value || '21:00' } }))} />
         </label>
         <p className="muted small">{t('Uppgifterna läggs i den lediga tiden mellan de här klockslagen, runt de fasta aktiviteterna.')}</p>
+        <PushSetting />
       </section>
     </>
   )
@@ -142,5 +144,24 @@ function AllActivities({ state, update }: Omit<Props, 'tab' | 'today'>) {
       ))}
       <button className="btn big full" onClick={() => go('/asa/ny')}>{t('+ Ny aktivitet')}</button>
     </>
+  )
+}
+
+function PushSetting() {
+  const [on, setOn] = useState(pushOn())
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="push-setting">
+      <div className="row space">
+        <strong>🔔 {t('Påminnelser på den här telefonen')}: {on ? t('På') : t('Av')}</strong>
+        <button className="btn ghost" disabled={busy} onClick={async () => {
+          setBusy(true); setFailed(false)
+          if (on) { await disablePush(); setOn(false) } else { const ok = await enablePush(); setOn(ok); setFailed(!ok) }
+          setBusy(false)
+        }}>{on ? t('Stäng av') : t('Slå på')}</button>
+      </div>
+      <p className="muted small">{failed ? t('Den här telefonen kan inte ta emot påminnelser. Lägg till appen på hemskärmen och försök igen.') : t('Påminnelser och larm kommer även när appen är stängd.')}</p>
+    </div>
   )
 }

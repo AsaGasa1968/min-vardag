@@ -241,9 +241,12 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
                 <input type="number" inputMode="numeric" min={0} value={st.waitMinutes ?? ''} onChange={(e) => setStep(st.id, { waitMinutes: Number(e.target.value) || undefined })} placeholder="0" />
               </label>
               {st.waitMinutes ? (
-                <label className="inline">{t('Text i påminnelsen')}
-                  <input value={st.reminderText ?? ''} onChange={(e) => setStep(st.id, { reminderText: e.target.value || undefined })} placeholder={t('Nu är det dags att hänga tvätten')} />
-                </label>
+                <>
+                  <label className="inline">{t('Text i påminnelsen')}
+                    <input value={st.reminderText ?? ''} onChange={(e) => setStep(st.id, { reminderText: e.target.value || undefined })} placeholder={t('Nu är det dags att hänga tvätten')} />
+                  </label>
+                  <label className="check"><input type="checkbox" checked={!!st.alarm} onChange={(e) => setStep(st.id, { alarm: e.target.checked || undefined })} /> ⏰ {t('Larm med ljud (för det som inte får glömmas)')}</label>
+                </>
               ) : null}
             </li>
           ))}

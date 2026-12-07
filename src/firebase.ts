@@ -58,3 +58,8 @@ const oversatt = httpsCallable<{ texts: string[]; lang: string }, Record<string,
 export async function callTranslate(texts: string[], lang: string) {
   return (await oversatt({ texts, lang })).data
 }
+
+const pushFn = httpsCallable<Record<string, unknown>, unknown>(getFunctions(app, 'europe-west1'), 'push')
+export async function callPush(data: Record<string, unknown>) {
+  return (await pushFn(data)).data
+}

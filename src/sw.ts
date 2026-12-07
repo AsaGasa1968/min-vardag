@@ -25,3 +25,19 @@ self.addEventListener('notificationclick', (event) => {
     }),
   )
 })
+
+// Påminnelse eller larm från Google när appen är stängd.
+self.addEventListener('push', (event) => {
+  let d: { title?: string; body?: string; url?: string; alarm?: boolean; tag?: string } = {}
+  try { d = event.data?.json() ?? {} } catch { /* */ }
+  const opts: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
+    body: d.body,
+    data: { url: d.url || '/' },
+    tag: d.tag || d.url,
+    icon: '/icon-192.png',
+    requireInteraction: !!d.alarm,
+    renotify: true,
+    vibrate: d.alarm ? [1000, 400, 1000, 400, 1000, 400, 1000, 400, 1000] : [300, 150, 300],
+  }
+  event.waitUntil(self.registration.showNotification(d.alarm ? `⏰ ${d.title ?? ''}` : d.title ?? '', opts))
+})

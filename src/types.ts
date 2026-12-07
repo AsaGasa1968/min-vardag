@@ -20,6 +20,7 @@ export interface Step {
   detail?: string
   waitMinutes?: number
   reminderText?: string // t.ex. "Nu är det dags att hänga tvätten"
+  alarm?: boolean // larm med ljud när väntetiden är slut (t.ex. ta ut tvätten)
 }
 
 export interface Activity {
@@ -55,6 +56,7 @@ export interface Instance {
   timers: Record<string, string> // stepId -> ISO-tid när väntan är slut
   withOrder?: number // ordning inne i rutan
   withId?: string // görs tillsammans med en annan uppgift samma dag (visas i dess ruta)
+  alarmsOff?: string[] // steg vars larm har stängts av
   note?: string // anteckning för just det här tillfället
   time?: string // klockslag just den här dagen (när man dragit uppgiften till en ny plats)
   doneAt?: string
