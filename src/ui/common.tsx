@@ -55,3 +55,6 @@ export function LangSwitch() {
 export function Icon({ a }: { a: Activity }) {
   return <span className="icon-sym" aria-hidden="true">{iconOf(a)}</span>
 }
+
+/** Har aktiviteten ett anteckningsfält? Terapi har det automatiskt. */
+export const hasNotes = (a: Activity) => a.notes ?? /terapi/i.test(a.category)

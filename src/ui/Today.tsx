@@ -4,7 +4,7 @@ import type { Priority, State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
-import { Icon, PRIO, PrioDot, go } from './common'
+import { Icon, PRIO, PrioDot, go, hasNotes } from './common'
 
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
 const toMinutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m }
@@ -243,7 +243,7 @@ export function Today({ state, today, person, date, update }: Props) {
                       </span>
                       <div className="row">
                         {item.fixed
-                          ? a.steps.length > 0 && <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Öppna')}</button>
+                          ? (a.steps.length > 0 || hasNotes(a)) && <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Öppna')}</button>
                           : <>
                             <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Börja')}</button>
                             <button className="btn ghost big" onClick={() => !suppressClick.current && notToday(item.instance.id)}>{t('Inte idag')}</button>
@@ -256,7 +256,7 @@ export function Today({ state, today, person, date, update }: Props) {
                 <li key={item.instance.id} className={cls} {...dragProps(item.instance.id)}>
                   <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                   <button className="day-name" onClick={() => open(item.instance.id)}>
-                    <PrioDot p={a.priority} /> <Icon a={a} /> {a.name}
+                    <PrioDot p={a.priority} /> <Icon a={a} /> {a.name}{item.instance.note && <span className="note-mark" title={item.instance.note}> 📝</span>}
                   </button>
                 </li>
               )

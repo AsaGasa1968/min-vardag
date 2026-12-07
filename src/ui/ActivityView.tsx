@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { State } from '../types'
 import { addDays, relativeDay } from '../dates'
 import { askPermission, cancel, schedule } from '../notify'
-import { Icon, PRIO, go } from './common'
+import { Icon, PRIO, go, hasNotes } from './common'
+import { longDate } from '../dates'
 import { locale, t } from '../i18n'
 
 interface Props {
@@ -21,6 +22,20 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
   const act = inst && state.activities.find((a) => a.id === inst.activityId)
   const [open, setOpen] = useState<string | null>(null)
   const [, tick] = useState(0)
+  // Anteckningen sparas en stund efter att man slutat skriva, och när man lämnar fältet.
+  const [note, setNote] = useState(inst?.note ?? '')
+  const saveNote = () => {
+    if (!inst || (inst.note ?? '') === note) return
+    const id = inst.id, value = note
+    update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, note: value || undefined } : i)) }))
+  }
+  const saveRef = useRef(saveNote)
+  saveRef.current = saveNote
+  useEffect(() => {
+    const tm = setTimeout(() => saveRef.current(), 800)
+    return () => clearTimeout(tm)
+  }, [note])
+  useEffect(() => () => saveRef.current(), [])
   useEffect(() => {
     const iv = setInterval(() => tick((n) => n + 1), 30_000)
     return () => clearInterval(iv)
@@ -69,6 +84,27 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
         {act.priority === 1 && (inst.time ?? act.time) && ` · ${t('kl. {t}', { t: inst.time ?? act.time! })}`}
         {inst.deadline && ` · ${t('Måste vara klar {when}', { when: relativeDay(inst.deadline.date, today) + (inst.deadline.time ? ' ' + inst.deadline.time : '') })}`}
       </p>
+
+      {hasNotes(act) && (
+        <section className="notes">
+          <label>{t('Det här vill jag ta upp')}
+            <textarea rows={5} value={note} placeholder={t('Skriv här vad ni ska prata om eller vad som ska tas upp.')}
+              onChange={(e) => setNote(e.target.value)} onBlur={saveNote} />
+          </label>
+          {(() => {
+            const earlier = state.instances
+              .filter((i) => i.activityId === act.id && i.id !== inst.id && i.note && i.date < inst.date)
+              .sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5)
+            if (!earlier.length) return null
+            return (
+              <details className="earlier">
+                <summary>{t('Tidigare anteckningar')}</summary>
+                {earlier.map((i) => <p key={i.id}><strong>{longDate(i.date)}</strong><br />{i.note}</p>)}
+              </details>
+            )
+          })()}
+        </section>
+      )}
 
       <ol className="steps">
         {act.steps.map((st) => {

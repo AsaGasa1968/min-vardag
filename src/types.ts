@@ -31,6 +31,7 @@ export interface Activity {
   minutes: number
   startDate: string // tidigast / första gången
   time?: string // klockslag, krävs för prioritet 1
+  notes?: boolean // visa anteckningsfält (t.ex. vad man ska ta upp på terapin); saknas: på för kategorin Terapi
   icon?: string // symbol (emoji); saknas den gissar appen en utifrån namnet
   recurrence: Recurrence
   deadline?: Deadline
@@ -52,6 +53,7 @@ export interface Instance {
   plannedDate?: string
   doneSteps: string[]
   timers: Record<string, string> // stepId -> ISO-tid när väntan är slut
+  note?: string // anteckning för just det här tillfället
   time?: string // klockslag just den här dagen (när man dragit uppgiften till en ny plats)
   doneAt?: string
   notTodayAt?: string

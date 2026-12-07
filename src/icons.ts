@@ -25,12 +25,13 @@ export const ICONS: { icon: string; words: string[] }[] = [
   { icon: '🎵', words: ['musik', 'spela', 'gitarr', 'piano'] },
   { icon: '🏫', words: ['sbh', 'skola', 'kurs', 'lektion', 'jobb', 'arbete'] },
   { icon: '📚', words: ['läsa', 'läxa', 'plugga', 'bok'] },
+  { icon: '💬', words: ['terapi', 'samtal', 'psykolog', 'kurator', 'prata'] },
   { icon: '💊', words: ['medicin', 'tablett'] },
   { icon: '🩺', words: ['läkare', 'doktor', 'vård', 'tandläkare', 'tand'] },
   { icon: '✂️', words: ['frisör', 'klippa'] },
   { icon: '🚌', words: ['buss', 'resa', 'tåg'] },
   { icon: '💳', words: ['räkning', 'betala', 'bank', 'pengar'] },
-  { icon: '📞', words: ['ringa', 'telefon', 'samtal'] },
+  { icon: '📞', words: ['ringa', 'telefon'] },
   { icon: '👥', words: ['träffa', 'vän', 'kompis', 'fika', 'familj'] },
   { icon: '🎮', words: ['spel', 'gaming', 'dator'] },
   { icon: '📺', words: ['film', 'tv-', 'serie'] },
@@ -49,6 +50,7 @@ export function guessIcon(name: string, category = ''): string {
   if (best) return best
   const c = category.toLowerCase()
   if (c.includes('fritid')) return '🎈'
+  if (c.includes('terapi')) return '💬'
   if (c.includes('hem')) return '🏠'
   if (c.includes('ärende')) return '🛍️'
   return '📌'

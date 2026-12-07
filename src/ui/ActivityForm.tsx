@@ -4,7 +4,7 @@ import type { Activity, Priority, Recurrence, State, Step } from '../types'
 import { DAY_NAMES } from '../dates'
 import { newId } from '../seed'
 import { ICONS, guessIcon, iconOf } from '../icons'
-import { PRIO, go } from './common'
+import { PRIO, go, hasNotes } from './common'
 
 interface Props {
   state: State
@@ -97,6 +97,7 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
           <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder={t('Ny kategori')} />
           <button className="btn ghost" type="button" onClick={() => { if (newCat.trim()) { set('category', newCat.trim()); setNewCat('') } }}>{t('Lägg till')}</button>
         </div>
+        <label className="check"><input type="checkbox" checked={hasNotes(a)} onChange={(e) => set('notes', e.target.checked)} /> {t('Anteckningsfält (till exempel vad man ska ta upp på terapin)')}</label>
         <label>{t('Vem gäller den?')}
           <select value={a.person} onChange={(e) => set('person', e.target.value)}>
             {state.settings.people.map((p) => <option key={p}>{p}</option>)}

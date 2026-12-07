@@ -175,3 +175,9 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .icon-grid button.selected { border-color: var(--accent); background: #eef4ff; }
 .date-pick { position: relative; display: block; cursor: pointer; }
 .date-pick .cal { font-size: .7em; opacity: .7; }
+.notes { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 12px 0; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+.notes label { display: flex; flex-direction: column; gap: 8px; font-weight: 700; }
+.notes textarea { font: inherit; font-weight: 400; font-size: 1.05rem; padding: 12px; border-radius: 12px; border: 1px solid #d0d5dd; resize: vertical; }
+.notes .earlier { margin-top: 10px; }
+.notes .earlier summary { cursor: pointer; color: var(--accent); }
+.notes .earlier p { margin: 8px 0; white-space: pre-wrap; }
