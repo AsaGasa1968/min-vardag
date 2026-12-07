@@ -107,7 +107,15 @@ export function Today({ state, today, person, date, update }: Props) {
     const me = d.mids.find((m) => m.id === d.id)!
     if (!me.child && slots.find((x) => x.item.instance.id === d.id)?.children) return undefined
     const center = me.mid + d.dy
-    const hit = d.mids.find((m) => !m.child && m.id !== d.id && center > m.top + (m.bottom - m.top) * 0.25 && center < m.bottom - (m.bottom - m.top) * 0.25)
+    // En uppgift som redan ligger i en ruta stannar där så länge man drar inom rutan (byter bara plats).
+    if (me.child) {
+      const parentId = day.items.find((x) => x.instance.id === d.id)?.instance.withId
+      const pr = d.mids.find((m) => m.id === parentId)
+      if (pr && center > pr.top && center < pr.bottom) return pr.id
+    }
+    // Nära kanten = mellan två rutor (flytta i tid). Annars = in i rutan.
+    const edge = (m: Rect) => Math.min((m.bottom - m.top) * 0.25, 14)
+    const hit = d.mids.find((m) => !m.child && m.id !== d.id && center > m.top + edge(m) && center < m.bottom - edge(m))
     return hit?.id
   }
 
@@ -117,10 +125,19 @@ export function Today({ state, today, person, date, update }: Props) {
     const fixed = item.fixed
     const into = intoTarget(d)
     if (into) {
-      if (item.instance.withId === into) return
+      // Ordningen i rutan följer var man släpper: ovanför eller under de andra.
+      const me = d.mids.find((m) => m.id === d.id)!
+      const center = me.mid + d.dy
+      const siblings = (slots.find((x) => x.item.instance.id === into)?.children ?? []).filter((c) => c.instance.id !== d.id)
+      const pos = siblings.filter((c) => (d.mids.find((m) => m.id === c.instance.id)?.mid ?? -Infinity) < center).length
+      const order = [...siblings.map((c) => c.instance.id)]
+      order.splice(pos, 0, d.id)
       update((s) => ({
         ...s,
-        instances: s.instances.map((i) => (i.id === d.id ? { ...i, withId: into, time: undefined, ...(fixed ? {} : { pinnedDay: shown, notBefore: undefined }) } : i)),
+        instances: s.instances.map((i) => {
+          if (i.id === d.id) return { ...i, withId: into, withOrder: order.indexOf(i.id), time: undefined, ...(fixed ? {} : { pinnedDay: shown, notBefore: undefined }) }
+          return order.includes(i.id) ? { ...i, withOrder: order.indexOf(i.id) } : i
+        }),
       }))
       return
     }

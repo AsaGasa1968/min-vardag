@@ -53,6 +53,7 @@ export interface Instance {
   plannedDate?: string
   doneSteps: string[]
   timers: Record<string, string> // stepId -> ISO-tid när väntan är slut
+  withOrder?: number // ordning inne i rutan
   withId?: string // görs tillsammans med en annan uppgift samma dag (visas i dess ruta)
   note?: string // anteckning för just det här tillfället
   time?: string // klockslag just den här dagen (när man dragit uppgiften till en ny plats)

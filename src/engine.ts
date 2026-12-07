@@ -285,7 +285,7 @@ export function timeline(all: PlannedItem[], startMin: number, pause = 10): Slot
     cursor += it.activity.minutes + pause
   }
   for (const b of busy) {
-    const kids = children.filter((c) => c.instance.withId === b.item.instance.id)
+    const kids = children.filter((c) => c.instance.withId === b.item.instance.id).sort((x, y) => (x.instance.withOrder ?? 0) - (y.instance.withOrder ?? 0))
     if (kids.length) b.children = kids
   }
   return busy.sort((a, b) => a.start - b.start)
