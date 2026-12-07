@@ -74,6 +74,7 @@ const D: Record<string, Tr> = {
   'Klart kl. {t}. Du får en påminnelse.': { en: 'Ready at {t}. You will get a reminder.', de: 'Fertig um {t}. Du bekommst eine Erinnerung.', es: 'Listo a las {t}. Recibirás un recordatorio.' },
   'Väntetiden är slut – dags för nästa steg!': { en: 'Time is up – on to the next step!', de: 'Die Wartezeit ist vorbei – weiter zum nächsten Schritt!', es: '¡Se acabó la espera, al siguiente paso!' },
   'Nu är det klart': { en: 'All done now', de: 'Jetzt ist es fertig', es: 'Ya está listo' },
+  'Om 1 timme': { en: 'In 1 hour', de: 'In 1 Stunde', es: 'En 1 hora' },
   'Om 30 minuter': { en: 'In 30 minutes', de: 'In 30 Minuten', es: 'En 30 minutos' },
   // Inloggning
   'Laddar…': { en: 'Loading…', de: 'Lädt…', es: 'Cargando…' },

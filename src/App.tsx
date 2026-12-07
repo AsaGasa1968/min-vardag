@@ -25,15 +25,17 @@ export default function App() {
   const { state, today, update, user, status } = useStore()
   const route = useRoute()
 
-  // Påminnelser: 30 minuter före prioritet 1, och när en väntetid är slut.
+  // Påminnelser: 1 timme och 30 minuter före prioritet 1, och när en väntetid är slut.
   useEffect(() => {
     const day = plan(state, today, 1, 'Axel')[0]
     for (const it of day.items) {
       const time = timeOf(it)
       if (it.fixed && time) {
         const [h, m] = time.split(':').map(Number)
-        const at = new Date(); at.setHours(h, m - 30, 0, 0)
-        schedule(`p1:${it.instance.id}`, at, `${it.activity.name} ${t('kl. {t}', { t: time })}`, t('Om 30 minuter'), `#/a/${it.instance.id}`)
+        for (const [before, text] of [[60, t('Om 1 timme')], [30, t('Om 30 minuter')]] as const) {
+          const at = new Date(); at.setHours(h, m - before, 0, 0)
+          schedule(`p1:${it.instance.id}:${time}:${before}`, at, `${it.activity.name} ${t('kl. {t}', { t: time })}`, text, `#/a/${it.instance.id}`)
+        }
       }
     }
     const actById = new Map(state.activities.map((a) => [a.id, a]))
