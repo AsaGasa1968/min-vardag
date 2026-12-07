@@ -173,3 +173,5 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .icon-grid button { font-size: 1.5rem; padding: 6px 0; border: 2px solid transparent; border-radius: 10px; background: #f2f4f7; cursor: pointer; }
 .icon-grid button.selected { border-color: var(--accent); background: #eef4ff; }
+.date-pick { position: relative; display: block; cursor: pointer; }
+.date-pick .cal { font-size: .7em; opacity: .7; }

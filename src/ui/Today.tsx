@@ -167,7 +167,11 @@ export function Today({ state, today, person, date, update }: Props) {
       <div className="day-nav">
         <button className="nav-arrow" aria-label={t('Föregående dag')} onClick={() => go(offset - 1 === 0 ? '/' : `/dag/${addDays(shown, -1)}`)} disabled={offset <= -7}>‹</button>
         <div className="day-title">
-          <h1 className="date">{longDate(shown)}</h1>
+          <label className="date-pick">
+            <h1 className="date">{longDate(shown)} <span className="cal">📅</span></h1>
+            <input type="date" className="hidden-date" min={addDays(today, -7)} max={addDays(today, HORIZON_DAYS - 1)} value={shown}
+              onChange={(e) => e.target.value && go(e.target.value === today ? '/' : `/dag/${e.target.value}`)} />
+          </label>
           {!isToday && <button className="link small" onClick={() => go('/')}>{t('Tillbaka till idag')}</button>}
         </div>
         <button className="nav-arrow" aria-label={t('Nästa dag')} onClick={() => go(offset + 1 === 0 ? '/' : `/dag/${addDays(shown, 1)}`)} disabled={offset >= HORIZON_DAYS - 1}>›</button>

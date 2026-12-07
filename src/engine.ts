@@ -1,7 +1,8 @@
 import type { Activity, Instance, State } from './types'
 import { addDays, diffDays, parseDay, weekday } from './dates'
 
-export const HORIZON_DAYS = 14
+// Hur långt fram appen planerar: drygt tre månader.
+export const HORIZON_DAYS = 100
 
 /** Alla datum då en aktivitet inträffar mellan from och to (inklusive). */
 export function occurrences(a: Activity, from: string, to: string): string[] {

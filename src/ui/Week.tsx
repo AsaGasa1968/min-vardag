@@ -15,7 +15,8 @@ interface Props {
 
 export function Week({ state, today, person, week }: Props) {
   const monday = week ?? startOfWeek(today)
-  const plans = plan(state, today, HORIZON_DAYS, person, new Date().getHours() * 60 + new Date().getMinutes())
+  const lastDay = addDays(today, HORIZON_DAYS - 1)
+  const plans = plan(state, today, Math.max(0, Math.min(HORIZON_DAYS, diffDays(addDays(monday, 6), today) + 1)), person, new Date().getHours() * 60 + new Date().getMinutes())
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   const thisMonday = startOfWeek(today)
   const weekOffset = diffDays(monday, thisMonday) / 7
@@ -27,10 +28,14 @@ export function Week({ state, today, person, week }: Props) {
       <div className="day-nav">
         <button className="nav-arrow" aria-label={t('Föregående vecka')} onClick={() => go(`/vecka/${addDays(monday, -7)}`)} disabled={weekOffset <= -1}>‹</button>
         <div className="day-title">
-          <h1 className="date">{t('Vecka {n}', { n: isoWeek(monday) })}</h1>
+          <label className="date-pick">
+            <h1 className="date">{t('Vecka {n}', { n: isoWeek(monday) })} <span className="cal">📅</span></h1>
+            <input type="date" className="hidden-date" min={addDays(thisMonday, -7)} max={lastDay} value={monday}
+              onChange={(e) => e.target.value && go(`/vecka/${startOfWeek(e.target.value)}`)} />
+          </label>
           {weekOffset !== 0 && <button className="link small" onClick={() => go('/vecka')}>{t('Tillbaka till den här veckan')}</button>}
         </div>
-        <button className="nav-arrow" aria-label={t('Nästa vecka')} onClick={() => go(`/vecka/${addDays(monday, 7)}`)} disabled={weekOffset >= 1}>›</button>
+        <button className="nav-arrow" aria-label={t('Nästa vecka')} onClick={() => go(`/vecka/${addDays(monday, 7)}`)} disabled={addDays(monday, 7) > lastDay}>›</button>
       </div>
 
       {Array.from({ length: 7 }, (_, n) => addDays(monday, n)).map((d) => {

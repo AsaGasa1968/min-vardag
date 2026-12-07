@@ -67,7 +67,8 @@ describe('planeringsmotorn', () => {
 
   it('återkommande vissa veckodagar', () => {
     const s = generate(state([base({ name: 'Kör', priority: 1, time: '18:30', recurrence: { kind: 'weekdays', days: [2] }, startDate: '2026-12-01' })]), '2026-12-07')
-    expect(s.instances.map((i) => i.date)).toEqual(['2026-12-09', '2026-12-16'])
+    expect(s.instances.map((i) => i.date).slice(0, 2)).toEqual(['2026-12-09', '2026-12-16'])
+    expect(s.instances.at(-1)!.date).toBe('2027-03-10') // drygt tre månader fram
   })
 })
 
