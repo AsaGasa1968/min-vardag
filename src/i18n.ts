@@ -48,6 +48,8 @@ const D: Record<string, Tr> = {
   'Planera in en annan dag': { en: 'Schedule another day', de: 'An einem anderen Tag einplanen', es: 'Planificar otro día' },
   'Ändra prioritet': { en: 'Change priority', de: 'Priorität ändern', es: 'Cambiar prioridad' },
   'Ta bort den': { en: 'Remove it', de: 'Entfernen', es: 'Quitarla' },
+  '{name} togs bort.': { en: '{name} was removed.', de: '{name} wurde entfernt.', es: 'Se quitó {name}.' },
+  'Ångra': { en: 'Undo', de: 'Rückgängig', es: 'Deshacer' },
   'Öppna': { en: 'Open', de: 'Öffnen', es: 'Abrir' },
   'Inte idag': { en: 'Not today', de: 'Nicht heute', es: 'Hoy no' },
   'Klar': { en: 'Done', de: 'Fertig', es: 'Hecho' },

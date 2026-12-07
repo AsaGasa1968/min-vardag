@@ -76,6 +76,26 @@ export function Today({ state, today, person, date, update }: Props) {
   const listRef = useRef<HTMLOListElement>(null)
   const suppressClick = useRef(false)
   const dropRef = useRef<(d: Drag) => void>(() => {})
+  type Swipe = { id: string; x: number; dx: number }
+  const [swipe, setSwipe] = useState<Swipe | null>(null)
+  const swipeRef = useRef<Swipe | null>(null)
+  swipeRef.current = swipe
+  const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null)
+  const removeRef = useRef<(id: string) => void>(() => {})
+  removeRef.current = (id: string) => {
+    const it = day.items.find((x) => x.instance.id === id)
+    update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, status: 'removed' } : i)) }))
+    setRemoved({ id, name: it?.activity.name ?? '' })
+  }
+  const undoRemove = (id: string) => {
+    update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, status: 'open' } : i)) }))
+    setRemoved(null)
+  }
+  useEffect(() => {
+    if (!removed) return
+    const tm = setTimeout(() => setRemoved(null), 7000)
+    return () => clearTimeout(tm)
+  }, [removed])
 
   const targetIndex = (d: Drag) => {
     const me = d.mids.find((m) => m.id === d.id)!
@@ -124,11 +144,30 @@ export function Today({ state, today, person, date, update }: Props) {
     const move = (e: PointerEvent) => {
       const d = dragRef.current
       if (d) { setDrag({ ...d, dy: e.clientY - d.startY }); return }
+      const sw = swipeRef.current
+      if (sw) { setSwipe({ ...sw, dx: Math.min(0, e.clientX - sw.x) }); return }
       const p = press.current
-      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancelPress()
+      if (!p) return
+      const dx = e.clientX - p.x, dy = e.clientY - p.y
+      // Svep åt vänster: tar bort uppgiften från dagen.
+      if (dx < -12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        const id = p.id, x = p.x
+        cancelPress()
+        setSwipe({ id, x, dx })
+        return
+      }
+      if (Math.hypot(dx, dy) > 8) cancelPress()
     }
-    const up = () => {
+    const up = (e: PointerEvent) => {
       cancelPress()
+      const sw = swipeRef.current
+      if (sw) {
+        setSwipe(null)
+        suppressClick.current = true
+        setTimeout(() => { suppressClick.current = false }, 400)
+        if (e.type === 'pointerup' && sw.dx < -110) removeRef.current(sw.id)
+        return
+      }
       const d = dragRef.current
       if (!d) return
       suppressClick.current = true
@@ -185,7 +224,8 @@ export function Today({ state, today, person, date, update }: Props) {
     'data-child': child ? '1' : undefined,
     onPointerDown: (e: React.PointerEvent) => { e.stopPropagation(); startPress(e, id) },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-    style: drag?.id === id ? { transform: `translateY(${drag.dy}px)` } : undefined,
+    style: drag?.id === id ? { transform: `translateY(${drag.dy}px)` }
+      : swipe?.id === id ? { transform: `translateX(${swipe.dx}px)`, opacity: Math.max(0.3, 1 + swipe.dx / 300) } : undefined,
   })
   const into = drag ? intoTarget(drag) : undefined
   const dropCls = (id: string) => {
@@ -303,6 +343,12 @@ export function Today({ state, today, person, date, update }: Props) {
           </ol>
         )
       })()}
+      {removed && (
+        <div className="toast">
+          <span>{t('{name} togs bort.', { name: removed.name })}</span>
+          <button onClick={() => undoRemove(removed.id)}>{t('Ångra')}</button>
+        </div>
+      )}
     </div>
   )
 }
