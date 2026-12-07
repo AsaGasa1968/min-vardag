@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
@@ -5,7 +6,7 @@ import { fmtMin, needsAttention, plan, timeline } from '../engine'
 import { PRIO, PrioDot, go } from './common'
 
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
-const toMinutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+const toMinutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m }
 
 interface Props {
   state: State
@@ -39,23 +40,23 @@ export function Today({ state, today, person, date, update }: Props) {
   return (
     <div className="screen">
       <div className="day-nav">
-        <button className="nav-arrow" aria-label="Föregående dag" onClick={() => go(offset - 1 === 0 ? '/' : `/dag/${addDays(shown, -1)}`)} disabled={offset <= -7}>‹</button>
+        <button className="nav-arrow" aria-label={t('Föregående dag')} onClick={() => go(offset - 1 === 0 ? '/' : `/dag/${addDays(shown, -1)}`)} disabled={offset <= -7}>‹</button>
         <div className="day-title">
           <h1 className="date">{longDate(shown)}</h1>
-          {!isToday && <button className="link small" onClick={() => go('/')}>Tillbaka till idag</button>}
+          {!isToday && <button className="link small" onClick={() => go('/')}>{t('Tillbaka till idag')}</button>}
         </div>
-        <button className="nav-arrow" aria-label="Nästa dag" onClick={() => go(offset + 1 === 0 ? '/' : `/dag/${addDays(shown, 1)}`)} disabled={offset >= HORIZON_DAYS - 1}>›</button>
+        <button className="nav-arrow" aria-label={t('Nästa dag')} onClick={() => go(offset + 1 === 0 ? '/' : `/dag/${addDays(shown, 1)}`)} disabled={offset >= HORIZON_DAYS - 1}>›</button>
       </div>
 
       {attention.map((i) => {
         const a = actById.get(i.activityId)!
         return (
           <div key={i.id} className="card warn">
-            <p><strong>{a.name}</strong> har flyttats {i.moves} gånger.</p>
+            <p>{t('{name} har flyttats {n} gånger.', { name: '\u0000', n: i.moves }).split('\u0000').map((part, k) => k === 0 ? part : <span key={k}><strong>{a.name}</strong>{part}</span>)}</p>
             <div className="row">
-              <button className="btn" onClick={() => doToday(i.id)}>Gör den idag</button>
+              <button className="btn" onClick={() => doToday(i.id)}>{t('Gör den idag')}</button>
               <label className="btn ghost">
-                Planera in den
+                {t('Planera in den')}
                 <input type="date" min={addDays(today, 1)} className="hidden-date" onChange={(e) => e.target.value && planIn(i.id, e.target.value)} />
               </label>
             </div>
@@ -77,7 +78,7 @@ export function Today({ state, today, person, date, update }: Props) {
           ...slots.map((slot) => ({ kind: 'slot' as const, start: slot.start, slot })),
           ...doneRows.map((d) => ({ kind: 'done' as const, ...d })),
         ].sort((a, b) => a.start - b.start)
-        if (rows.length === 0) return <p className="card">{isToday ? 'Inget planerat idag. Njut av dagen!' : offset < 0 ? 'Inget blev avbockat den här dagen.' : 'Inget planerat den här dagen.'}</p>
+        if (rows.length === 0) return <p className="card">{isToday ? t('Inget planerat idag. Njut av dagen!') : offset < 0 ? t('Inget blev avbockat den här dagen.') : t('Inget planerat den här dagen.')}</p>
         return (
           <ol className="day">
             {rows.map((r) => {
@@ -97,15 +98,15 @@ export function Today({ state, today, person, date, update }: Props) {
                   <li key={item.instance.id} className={cls}>
                     <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                     <div className="now-card">
-                      <span className="now-label">Nu</span>
+                      <span className="now-label">{t('Nu')}</span>
                       <span className="now-name"><PrioDot p={a.priority} /> {a.name}</span>
                       <span className="muted">
-                        {item.instance.deadline && `Måste vara klar ${relativeDay(item.instance.deadline.date, today)}${item.instance.deadline.time ? ' ' + item.instance.deadline.time : ''}`}
-                        {item.instance.date < today && `${item.instance.deadline ? ' · ' : ''}Uppskjuten från ${relativeDay(item.instance.date, today)}`}
+                        {item.instance.deadline && t('Måste vara klar {when}', { when: relativeDay(item.instance.deadline.date, today) + (item.instance.deadline.time ? ' ' + item.instance.deadline.time : '') })}
+                        {item.instance.date < today && `${item.instance.deadline ? ' · ' : ''}${t('Uppskjuten från {when}', { when: relativeDay(item.instance.date, today) })}`}
                       </span>
                       <div className="row">
-                        <button className="btn big go" onClick={() => go(`/a/${item.instance.id}`)}>Börja</button>
-                        <button className="btn ghost big" onClick={() => notToday(item.instance.id)}>Inte idag</button>
+                        <button className="btn big go" onClick={() => go(`/a/${item.instance.id}`)}>{t('Börja')}</button>
+                        <button className="btn ghost big" onClick={() => notToday(item.instance.id)}>{t('Inte idag')}</button>
                       </div>
                     </div>
                   </li>

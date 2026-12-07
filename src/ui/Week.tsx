@@ -1,9 +1,10 @@
+import { t } from '../i18n'
 import type { State } from '../types'
 import { addDays, diffDays, longDate, startOfWeek, toDay } from '../dates'
 import { HORIZON_DAYS, fmtMin, plan, timeline } from '../engine'
 import { PRIO, PrioDot, go } from './common'
 
-const toMinutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+const toMinutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m }
 
 interface Props {
   state: State
@@ -24,12 +25,12 @@ export function Week({ state, today, person, week }: Props) {
   return (
     <div className="screen">
       <div className="day-nav">
-        <button className="nav-arrow" aria-label="Föregående vecka" onClick={() => go(`/vecka/${addDays(monday, -7)}`)} disabled={weekOffset <= -1}>‹</button>
+        <button className="nav-arrow" aria-label={t('Föregående vecka')} onClick={() => go(`/vecka/${addDays(monday, -7)}`)} disabled={weekOffset <= -1}>‹</button>
         <div className="day-title">
-          <h1 className="date">Vecka {isoWeek(monday)}</h1>
-          {weekOffset !== 0 && <button className="link small" onClick={() => go('/vecka')}>Tillbaka till den här veckan</button>}
+          <h1 className="date">{t('Vecka {n}', { n: isoWeek(monday) })}</h1>
+          {weekOffset !== 0 && <button className="link small" onClick={() => go('/vecka')}>{t('Tillbaka till den här veckan')}</button>}
         </div>
-        <button className="nav-arrow" aria-label="Nästa vecka" onClick={() => go(`/vecka/${addDays(monday, 7)}`)} disabled={weekOffset >= 1}>›</button>
+        <button className="nav-arrow" aria-label={t('Nästa vecka')} onClick={() => go(`/vecka/${addDays(monday, 7)}`)} disabled={weekOffset >= 1}>›</button>
       </div>
 
       {Array.from({ length: 7 }, (_, n) => addDays(monday, n)).map((d) => {
@@ -41,7 +42,7 @@ export function Week({ state, today, person, week }: Props) {
         return (
           <section key={d} className={`week-day ${offset === 0 ? 'is-today' : ''} ${offset < 0 ? 'past' : ''}`}>
             <button className="week-head" onClick={() => go(offset === 0 ? '/' : `/dag/${d}`)}>
-              {longDate(d)}{offset === 0 && <span className="today-tag">Idag</span>}
+              {longDate(d)}{offset === 0 && <span className="today-tag">{t('Idag')}</span>}
             </button>
             <ul className="week-items">
               {done.map((i) => <li key={i.id} className="done">✓ {actById.get(i.activityId)?.name}</li>)}
@@ -51,7 +52,7 @@ export function Week({ state, today, person, week }: Props) {
                   <PrioDot p={item.activity.priority} /> {item.activity.name}
                 </li>
               ))}
-              {done.length === 0 && slots.length === 0 && <li className="muted">{offset < 0 ? '–' : 'Inget planerat'}</li>}
+              {done.length === 0 && slots.length === 0 && <li className="muted">{offset < 0 ? '–' : t('Inget planerat')}</li>}
             </ul>
           </section>
         )

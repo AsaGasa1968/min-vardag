@@ -1,8 +1,9 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import type { Priority, State } from '../types'
 import { addDays, startOfWeek } from '../dates'
 import { needsAttention, plan } from '../engine'
-import { PRIO, PrioDot, go, recurrenceText } from './common'
+import { LangSwitch, PRIO, PrioDot, go, recurrenceText } from './common'
 
 interface Props {
   state: State
@@ -15,12 +16,13 @@ export function Admin({ state, today, tab, update }: Props) {
   return (
     <div className="screen">
       <div className="row space">
-        <h1>Admin</h1>
-        <button className="link" onClick={() => go('/')}>Axels vy ›</button>
+        <h1>{t('Admin')}</h1>
+        <LangSwitch />
+        <button className="link" onClick={() => go('/')}>{t('Axels vy ›')}</button>
       </div>
       <nav className="tabs">
-        <button className={tab === 'oversikt' ? 'on' : ''} onClick={() => go('/asa')}>Översikt</button>
-        <button className={tab === 'alla' ? 'on' : ''} onClick={() => go('/asa/alla')}>Alla aktiviteter</button>
+        <button className={tab === 'oversikt' ? 'on' : ''} onClick={() => go('/asa')}>{t('Översikt')}</button>
+        <button className={tab === 'alla' ? 'on' : ''} onClick={() => go('/asa/alla')}>{t('Alla aktiviteter')}</button>
       </nav>
       {tab === 'oversikt' ? <Overview state={state} today={today} update={update} /> : <AllActivities state={state} update={update} />}
     </div>
@@ -43,22 +45,22 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
   return (
     <>
       <section>
-        <h2>Behöver ditt beslut</h2>
-        {attention.length === 0 && <p className="muted">Inget just nu.</p>}
+        <h2>{t('Behöver ditt beslut')}</h2>
+        {attention.length === 0 && <p className="muted">{t('Inget just nu.')}</p>}
         {attention.map((i) => {
           const a = actById.get(i.activityId)!
           return (
             <div key={i.id} className="card warn">
-              <p><PrioDot p={a.priority} /> <strong>{a.name}</strong> har flyttats {i.moves} gånger.</p>
+              <p><PrioDot p={a.priority} /> {t('{name} har flyttats {n} gånger.', { name: '\u0000', n: i.moves }).split('\u0000').map((part, k) => k === 0 ? part : <span key={k}><strong>{a.name}</strong>{part}</span>)}</p>
               <div className="row wrap">
-                <button className="btn" onClick={() => patchInst(i.id, { moves: 0, pinnedDay: today, notBefore: undefined })}>Gör den idag</button>
-                <label className="btn ghost">Planera in
+                <button className="btn" onClick={() => patchInst(i.id, { moves: 0, pinnedDay: today, notBefore: undefined })}>{t('Gör den idag')}</button>
+                <label className="btn ghost">{t('Planera in')}
                   <input type="date" min={addDays(today, 1)} className="hidden-date" onChange={(e) => e.target.value && patchInst(i.id, { moves: 0, pinnedDay: e.target.value, notBefore: e.target.value })} />
                 </label>
                 <select value={a.priority} onChange={(e) => { setPrio(a.id, Number(e.target.value) as Priority); patchInst(i.id, { moves: 0 }) }}>
-                  {([1, 2, 3, 4, 5] as Priority[]).map((p) => <option key={p} value={p}>Prioritet {p}</option>)}
+                  {([1, 2, 3, 4, 5] as Priority[]).map((p) => <option key={p} value={p}>{t('Prioritet {n}', { n: p })}</option>)}
                 </select>
-                <button className="btn danger" onClick={() => patchInst(i.id, { status: 'removed' })}>Ta bort</button>
+                <button className="btn danger" onClick={() => patchInst(i.id, { status: 'removed' })}>{t('Ta bort')}</button>
               </div>
             </div>
           )
@@ -66,36 +68,36 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
       </section>
 
       <section>
-        <h2>Axels dag idag</h2>
+        <h2>{t('Axels dag idag')}</h2>
         <ul className="list">
           {todayPlan.items.map((it) => (
             <li key={it.instance.id} className="item">
               <PrioDot p={it.activity.priority} />
               <span className="grow">{it.activity.time && it.fixed ? `${it.activity.time} ` : ''}{it.activity.name}</span>
-              <span className="muted small">kvar</span>
+              <span className="muted small">{t('kvar')}</span>
             </li>
           ))}
           {doneToday.map((i) => <li key={i.id} className="item done">✓ {actById.get(i.activityId)?.name}</li>)}
-          {notToday.map((i) => <li key={i.id} className="item muted">"Inte idag": {actById.get(i.activityId)?.name}</li>)}
+          {notToday.map((i) => <li key={i.id} className="item muted">{t('"Inte idag": {name}', { name: actById.get(i.activityId)?.name ?? '' })}</li>)}
         </ul>
       </section>
 
       <section>
-        <h2>Den här veckan</h2>
-        <p>{doneWeek} gjorda uppgifter · {missedWeek} missade</p>
+        <h2>{t('Den här veckan')}</h2>
+        <p>{t('{done} gjorda uppgifter · {missed} missade', { done: doneWeek, missed: missedWeek })}</p>
       </section>
 
       <section>
-        <h2>Inställningar</h2>
-        <label>Dagen börjar kl.
+        <h2>{t('Inställningar')}</h2>
+        <label>{t('Dagen börjar kl.')}
           <input type="time" value={state.settings.dayStart ?? '09:00'}
             onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dayStart: e.target.value || '09:00' } }))} />
         </label>
-        <label>Dagen slutar kl.
+        <label>{t('Dagen slutar kl.')}
           <input type="time" value={state.settings.dayEnd ?? '21:00'}
             onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, dayEnd: e.target.value || '21:00' } }))} />
         </label>
-        <p className="muted small">Uppgifterna läggs i den lediga tiden mellan de här klockslagen, runt de fasta aktiviteterna.</p>
+        <p className="muted small">{t('Uppgifterna läggs i den lediga tiden mellan de här klockslagen, runt de fasta aktiviteterna.')}</p>
       </section>
     </>
   )
@@ -112,7 +114,7 @@ function AllActivities({ state, update }: Omit<Props, 'tab' | 'today'>) {
 
   return (
     <>
-      <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sök, till exempel tvätta eller kök" />
+      <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Sök, till exempel tvätta eller kök')} />
       {cats.map((c) => (
         <section key={c}>
           <h2>{c}</h2>
@@ -121,23 +123,23 @@ function AllActivities({ state, update }: Omit<Props, 'tab' | 'today'>) {
               <li key={a.id} className={`admin-item ${a.paused ? 'paused' : ''}`}>
                 <button className="item" onClick={() => go(`/asa/andra/${a.id}`)}>
                   <PrioDot p={a.priority} />
-                  <span className="grow">{a.name}{a.paused && ' (pausad)'}<br />
+                  <span className="grow">{a.name}{a.paused && t(' (pausad)')}<br />
                     <span className="muted small">{PRIO[a.priority].label} · {a.minutes} min · {recurrenceText(a.recurrence)}{a.time ? ` · ${a.time}` : ''}{a.person !== 'Axel' ? ` · ${a.person}` : ''}</span>
                   </span>
                 </button>
                 <div className="row small-actions">
-                  <button onClick={() => go(`/asa/kopiera/${a.id}`)}>Kopiera</button>
-                  <button onClick={() => patch(a.id, { paused: !a.paused })}>{a.paused ? 'Återuppta' : 'Pausa'}</button>
+                  <button onClick={() => go(`/asa/kopiera/${a.id}`)}>{t('Kopiera')}</button>
+                  <button onClick={() => patch(a.id, { paused: !a.paused })}>{a.paused ? t('Återuppta') : t('Pausa')}</button>
                   {confirm === a.id
-                    ? <button className="danger" onClick={() => remove(a.id)}>Ja, ta bort</button>
-                    : <button onClick={() => setConfirm(a.id)}>Ta bort</button>}
+                    ? <button className="danger" onClick={() => remove(a.id)}>{t('Ja, ta bort')}</button>
+                    : <button onClick={() => setConfirm(a.id)}>{t('Ta bort')}</button>}
                 </div>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      <button className="btn big full" onClick={() => go('/asa/ny')}>+ Ny aktivitet</button>
+      <button className="btn big full" onClick={() => go('/asa/ny')}>{t('+ Ny aktivitet')}</button>
     </>
   )
 }

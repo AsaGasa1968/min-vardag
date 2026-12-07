@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import { useStore } from './store'
 import { plan } from './engine'
@@ -7,7 +8,7 @@ import { Week } from './ui/Week'
 import { ActivityView } from './ui/ActivityView'
 import { ActivityForm } from './ui/ActivityForm'
 import { Admin } from './ui/Admin'
-import { go } from './ui/common'
+import { LangSwitch, go } from './ui/common'
 import { Login } from './ui/Login'
 
 function useRoute() {
@@ -31,7 +32,7 @@ export default function App() {
       if (it.fixed && it.activity.time) {
         const [h, m] = it.activity.time.split(':').map(Number)
         const at = new Date(); at.setHours(h, m - 30, 0, 0)
-        schedule(`p1:${it.instance.id}`, at, `${it.activity.name} kl. ${it.activity.time}`, 'Om 30 minuter', `#/a/${it.instance.id}`)
+        schedule(`p1:${it.instance.id}`, at, `${it.activity.name} ${t('kl. {t}', { t: it.activity.time })}`, t('Om 30 minuter'), `#/a/${it.instance.id}`)
       }
     }
     const actById = new Map(state.activities.map((a) => [a.id, a]))
@@ -42,7 +43,7 @@ export default function App() {
         if (!a) continue
         const idx = a.steps.findIndex((s) => s.id === stepId)
         const next = a.steps[idx + 1]
-        schedule(`${i.id}:${stepId}`, new Date(ends), a.name, a.steps[idx]?.reminderText || (next ? next.text : 'Nu är det klart'), `#/a/${i.id}`)
+        schedule(`${i.id}:${stepId}`, new Date(ends), a.name, a.steps[idx]?.reminderText || (next ? next.text : t('Nu är det klart')), `#/a/${i.id}`)
       }
     }
   }, [state, today])
@@ -64,9 +65,10 @@ export default function App() {
         ? <Week state={state} today={today} person="Axel" week={second} />
         : <Today key={second ?? 'idag'} state={state} today={today} person="Axel" date={first === 'dag' ? second : undefined} update={update} />}
       <nav className="tabbar">
-        <button className={tab === 'idag' ? 'on' : ''} onClick={() => go('/')}>Dag</button>
-        <button className={tab === 'vecka' ? 'on' : ''} onClick={() => go('/vecka')}>Vecka</button>
-        <button className="tab-admin" onClick={() => go('/asa')}>Admin</button>
+        <button className={tab === 'idag' ? 'on' : ''} onClick={() => go('/')}>{t('Dag')}</button>
+        <button className={tab === 'vecka' ? 'on' : ''} onClick={() => go('/vecka')}>{t('Vecka')}</button>
+        <button className="tab-admin" onClick={() => go('/asa')}>{t('Admin')}</button>
+        <LangSwitch />
       </nav>
     </>
   )

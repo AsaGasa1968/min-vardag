@@ -3,6 +3,7 @@ import type { State } from '../types'
 import { addDays, relativeDay } from '../dates'
 import { askPermission, cancel, schedule } from '../notify'
 import { PRIO, go } from './common'
+import { locale, t } from '../i18n'
 
 interface Props {
   state: State
@@ -12,7 +13,7 @@ interface Props {
 }
 
 function clock(iso: string) {
-  return new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function ActivityView({ state, today, instanceId, update }: Props) {
@@ -21,11 +22,11 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
   const [open, setOpen] = useState<string | null>(null)
   const [, tick] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 30_000)
-    return () => clearInterval(t)
+    const iv = setInterval(() => tick((n) => n + 1), 30_000)
+    return () => clearInterval(iv)
   }, [])
 
-  if (!inst || !act) return <div className="screen"><p>Hittade inte uppgiften.</p><button className="btn" onClick={() => go('/')}>Tillbaka</button></div>
+  if (!inst || !act) return <div className="screen"><p>{t('Hittade inte uppgiften.')}</p><button className="btn" onClick={() => go('/')}>{t('Tillbaka')}</button></div>
 
   const toggle = async (stepId: string) => {
     const step = act.steps.find((s) => s.id === stepId)!
@@ -34,7 +35,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
       const ends = new Date(Date.now() + step.waitMinutes * 60_000)
       await askPermission()
       const next = act.steps[act.steps.indexOf(step) + 1]
-      schedule(`${inst.id}:${stepId}`, ends, act.name, step.reminderText || (next ? next.text : 'Nu är det klart'), `#/a/${inst.id}`)
+      schedule(`${inst.id}:${stepId}`, ends, act.name, step.reminderText || (next ? next.text : t('Nu är det klart')), `#/a/${inst.id}`)
       update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === inst.id ? { ...i, doneSteps: [...i.doneSteps, stepId], timers: { ...i.timers, [stepId]: ends.toISOString() } } : i)) }))
       return
     }
@@ -61,12 +62,12 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
 
   return (
     <div className="screen">
-      <button className="link" onClick={() => go('/')}>‹ Idag</button>
+      <button className="link" onClick={() => go('/')}>{t('‹ Idag')}</button>
       <h1 className={`title ${PRIO[act.priority].cls}-text`}>{act.name}</h1>
       <p className="muted">
-        Cirka {act.minutes} min
-        {act.priority === 1 && act.time && ` · kl. ${act.time}`}
-        {inst.deadline && ` · Måste vara klar ${relativeDay(inst.deadline.date, today)}${inst.deadline.time ? ' ' + inst.deadline.time : ''}`}
+        {t('Cirka {n} min', { n: act.minutes })}
+        {act.priority === 1 && act.time && ` · ${t('kl. {t}', { t: act.time })}`}
+        {inst.deadline && ` · ${t('Måste vara klar {when}', { when: relativeDay(inst.deadline.date, today) + (inst.deadline.time ? ' ' + inst.deadline.time : '') })}`}
       </p>
 
       <ol className="steps">
@@ -86,12 +87,12 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
               {open === st.id && (
                 <div className="detail">
                   {st.detail && <p>{st.detail}</p>}
-                  {st.waitMinutes && <p className="muted small">När du bockar av det här steget får du en påminnelse efter {st.waitMinutes} minuter.</p>}
+                  {st.waitMinutes && <p className="muted small">{t('När du bockar av det här steget får du en påminnelse efter {n} minuter.', { n: st.waitMinutes })}</p>}
                 </div>
               )}
               {timer && (
                 <p className={`timer ${waiting ? '' : 'ready'}`}>
-                  {waiting ? `Klart kl. ${clock(timer)}. Du får en påminnelse.` : 'Väntetiden är slut – dags för nästa steg!'}
+                  {waiting ? t('Klart kl. {t}. Du får en påminnelse.', { t: clock(timer) }) : t('Väntetiden är slut – dags för nästa steg!')}
                 </p>
               )}
             </li>
@@ -101,11 +102,11 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
 
       {inst.status === 'open' && (
         <div className="row bottom">
-          <button className="btn big go" onClick={finish}>Klar</button>
-          {act.priority !== 1 && <button className="btn ghost big" onClick={notToday}>Inte idag</button>}
+          <button className="btn big go" onClick={finish}>{t('Klar')}</button>
+          {act.priority !== 1 && <button className="btn ghost big" onClick={notToday}>{t('Inte idag')}</button>}
         </div>
       )}
-      {inst.status === 'done' && <p className="muted">✓ Klar</p>}
+      {inst.status === 'done' && <p className="muted">{t('✓ Klar')}</p>}
     </div>
   )
 }

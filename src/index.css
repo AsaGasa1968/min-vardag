@@ -141,3 +141,12 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .week-day { padding: 8px 12px; margin: 8px 0; }
 .week-items li { padding: 3px 0; }
 .tabbar .tab-admin { flex: 0 0 72px; font-size: .8rem; border-left: 1px solid #e4e7ec; }
+.lang { position: relative; display: inline-block; }
+.lang-btn { background: none; border: 1px solid #e4e7ec; border-radius: 8px; padding: 2px 8px; font-size: 1.3rem; line-height: 1.4; cursor: pointer; }
+.lang-menu { position: absolute; right: 0; background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.15); padding: 6px; z-index: 20; min-width: 150px; top: calc(100% + 6px); }
+.lang-menu button { display: flex; gap: 8px; align-items: center; width: 100%; background: none; border: 0; padding: 8px 10px; border-radius: 8px; font-size: 1rem; cursor: pointer; text-align: left; color: inherit; flex: none; box-shadow: none; }
+.lang-menu button.on { background: #eef4ff; font-weight: 700; box-shadow: none; color: inherit; }
+.lang-menu .flag { font-size: 1.3rem; }
+.tabbar .lang { flex: 0 0 56px; display: flex; align-items: center; justify-content: center; border-left: 1px solid #e4e7ec; }
+.tabbar .lang-btn { border: 0; padding: 8px; }
+.tabbar .lang-menu { top: auto; bottom: calc(100% + 6px); }
