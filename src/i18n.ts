@@ -43,6 +43,8 @@ const D: Record<string, Tr> = {
   // Dagen
   'Nu': { en: 'Now', de: 'Jetzt', es: 'Ahora' },
   'Börja': { en: 'Start', de: 'Los', es: 'Empezar' },
+  'Pågår till {t}': { en: 'Until {t}', de: 'Bis {t}', es: 'Hasta las {t}' },
+  'Öppna': { en: 'Open', de: 'Öffnen', es: 'Abrir' },
   'Inte idag': { en: 'Not today', de: 'Nicht heute', es: 'Hoy no' },
   'Klar': { en: 'Done', de: 'Fertig', es: 'Hecho' },
   '✓ Klar': { en: '✓ Done', de: '✓ Fertig', es: '✓ Hecho' },

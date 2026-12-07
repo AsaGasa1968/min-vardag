@@ -22,8 +22,6 @@ export function Today({ state, today, person, date, update }: Props) {
   const offset = diffDays(shown, today)
   const isToday = offset === 0
   const day = offset >= 0 && offset < HORIZON_DAYS ? plan(state, today, offset + 1, person, nowMinutes())[offset] : { date: shown, items: [], minutes: 0 }
-  const rest = day.items.filter((i) => !i.fixed)
-  const now = isToday ? rest[0] : undefined
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   const done = state.instances.filter((i) => i.status === 'done' && i.doneAt && toDay(new Date(i.doneAt)) === shown && actById.get(i.activityId)?.person === person)
   const attention = isToday ? needsAttention(state).filter((i) => actById.get(i.activityId)?.person === person) : []
@@ -38,10 +36,24 @@ export function Today({ state, today, person, date, update }: Props) {
   const planIn = (id: string, date: string) =>
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, moves: 0, pinnedDay: date, notBefore: date } : i)) }))
 
+  // Rita om varje minut så att "Nu" följer klockan.
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const iv = setInterval(() => tick((n) => n + 1), 60_000)
+    const vis = () => { if (!document.hidden) tick((n) => n + 1) }
+    document.addEventListener('visibilitychange', vis)
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', vis) }
+  }, [])
   const nowDate = new Date()
   const dayStart = toMinutes(state.settings.dayStart ?? '09:00')
   const startMin = isToday ? Math.max(dayStart, nowDate.getHours() * 60 + nowDate.getMinutes()) : dayStart
   const slots = timeline(day.items, startMin)
+  // "Nu" är det som pågår enligt klockan just nu, till exempel SBH.
+  // Pågår inget är det nästa uppgift om den börjar inom en kvart.
+  const nowM = nowDate.getHours() * 60 + nowDate.getMinutes()
+  const nowSlot = !isToday ? undefined
+    : slots.find((x) => x.start <= nowM && nowM < x.end) ?? slots.find((x) => !x.item.fixed && x.start >= nowM && x.start - nowM <= 15)
+  const now = nowSlot?.item
 
   // Håll ner en uppgift en stund och dra den upp eller ner för att ändra tiden.
   type Drag = { id: string; startY: number; dy: number; mids: { id: string; mid: number }[] }
@@ -200,12 +212,17 @@ export function Today({ state, today, person, date, update }: Props) {
                       <span className="now-label">{t('Nu')}</span>
                       <span className="now-name"><PrioDot p={a.priority} /> {a.name}</span>
                       <span className="muted">
+                        {item.fixed && t('Pågår till {t}', { t: fmtMin(end) })}
                         {item.instance.deadline && t('Måste vara klar {when}', { when: relativeDay(item.instance.deadline.date, today) + (item.instance.deadline.time ? ' ' + item.instance.deadline.time : '') })}
                         {item.instance.date < today && `${item.instance.deadline ? ' · ' : ''}${t('Uppskjuten från {when}', { when: relativeDay(item.instance.date, today) })}`}
                       </span>
                       <div className="row">
-                        <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Börja')}</button>
-                        <button className="btn ghost big" onClick={() => !suppressClick.current && notToday(item.instance.id)}>{t('Inte idag')}</button>
+                        {item.fixed
+                          ? a.steps.length > 0 && <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Öppna')}</button>
+                          : <>
+                            <button className="btn big go" onClick={() => open(item.instance.id)}>{t('Börja')}</button>
+                            <button className="btn ghost big" onClick={() => !suppressClick.current && notToday(item.instance.id)}>{t('Inte idag')}</button>
+                          </>}
                       </div>
                     </div>
                   </li>
