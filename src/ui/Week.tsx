@@ -2,7 +2,7 @@ import { t } from '../i18n'
 import type { State } from '../types'
 import { addDays, diffDays, longDate, startOfWeek, toDay } from '../dates'
 import { HORIZON_DAYS, fmtMin, plan, timeline } from '../engine'
-import { PRIO, PrioDot, go } from './common'
+import { Icon, PRIO, PrioDot, go } from './common'
 
 const toMinutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m }
 
@@ -49,7 +49,7 @@ export function Week({ state, today, person, week }: Props) {
               {slots.map(({ item, start, end }) => (
                 <li key={item.instance.id} className={`${item.fixed ? 'fixed' : ''} ${PRIO[item.activity.priority].cls}-bar`}>
                   <span className="week-time">{fmtMin(start)}–{fmtMin(end)}</span>
-                  <PrioDot p={item.activity.priority} /> {item.activity.name}
+                  <PrioDot p={item.activity.priority} /> <Icon a={item.activity} /> {item.activity.name}
                 </li>
               ))}
               {done.length === 0 && slots.length === 0 && <li className="muted">{offset < 0 ? '–' : t('Inget planerat')}</li>}

@@ -128,3 +128,11 @@ describe('dra en uppgift till en ny tid', () => {
     expect(t.map((x) => [x.item.activity.name, x.start])).toEqual([['Löpning', 600], ['Dammsuga', 720]])
   })
 })
+
+import { guessIcon } from './icons'
+describe('symboler', () => {
+  it('gissar en passande symbol utifrån namnet', () => {
+    expect(['Löparkurs', 'Kör', 'Tvätta', 'Städa köket', 'Handla', 'Dammsuga', 'Dammtorka', 'SBH', 'Laga middag', 'Städa badrum'].map((n) => guessIcon(n)))
+      .toEqual(['🏃', '🎤', '🧺', '🧽', '🛒', '🧹', '🪶', '🏫', '🍳', '🛁'])
+  })
+})

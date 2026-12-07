@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Priority, State } from '../types'
 import { addDays, startOfWeek } from '../dates'
 import { needsAttention, plan, timeOf } from '../engine'
-import { LangSwitch, PRIO, PrioDot, go, recurrenceText } from './common'
+import { Icon, LangSwitch, PRIO, PrioDot, go, recurrenceText } from './common'
 
 interface Props {
   state: State
@@ -72,7 +72,7 @@ function Overview({ state, today, update }: Omit<Props, 'tab'>) {
         <ul className="list">
           {todayPlan.items.map((it) => (
             <li key={it.instance.id} className="item">
-              <PrioDot p={it.activity.priority} />
+              <PrioDot p={it.activity.priority} /> <Icon a={it.activity} />
               <span className="grow">{timeOf(it) && it.fixed ? `${timeOf(it)} ` : ''}{it.activity.name}</span>
               <span className="muted small">{t('kvar')}</span>
             </li>
@@ -122,7 +122,7 @@ function AllActivities({ state, update }: Omit<Props, 'tab' | 'today'>) {
             {list.filter((a) => a.category === c).sort((x, y) => x.priority - y.priority || x.name.localeCompare(y.name)).map((a) => (
               <li key={a.id} className={`admin-item ${a.paused ? 'paused' : ''}`}>
                 <button className="item" onClick={() => go(`/asa/andra/${a.id}`)}>
-                  <PrioDot p={a.priority} />
+                  <PrioDot p={a.priority} /> <Icon a={a} />
                   <span className="grow">{a.name}{a.paused && t(' (pausad)')}<br />
                     <span className="muted small">{PRIO[a.priority].label} · {a.minutes} min · {recurrenceText(a.recurrence)}{a.time ? ` · ${a.time}` : ''}{a.person !== 'Axel' ? ` · ${a.person}` : ''}</span>
                   </span>

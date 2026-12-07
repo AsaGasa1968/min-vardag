@@ -4,7 +4,7 @@ import type { Priority, State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
 import { fmtMin, needsAttention, plan, timeline } from '../engine'
-import { PRIO, PrioDot, go } from './common'
+import { Icon, PRIO, PrioDot, go } from './common'
 
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
 const toMinutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m }
@@ -180,7 +180,7 @@ export function Today({ state, today, person, date, update }: Props) {
         return (
           <div className="modal-bg" role="dialog" aria-modal="true">
             <div className="modal">
-              <h2><PrioDot p={a.priority} /> {a.name}</h2>
+              <h2><Icon a={a} /> {a.name}</h2>
               <p>{t('Den här har skjutits upp {n} gånger. Vad vill du göra?', { n: i.moves })}</p>
               <button className="btn big go full" onClick={() => doToday(i.id)}>{t('Gör den idag')}</button>
               <label className="btn big ghost full">
@@ -231,7 +231,7 @@ export function Today({ state, today, person, date, update }: Props) {
                     <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                     <div className="now-card">
                       <span className="now-label">{t('Nu')}</span>
-                      <span className="now-name"><PrioDot p={a.priority} /> {a.name}</span>
+                      <span className="now-name"><PrioDot p={a.priority} /> <Icon a={a} /> {a.name}</span>
                       <span className="muted">
                         {item.fixed && t('Pågår till {t}', { t: fmtMin(end) })}
                         {item.instance.deadline && t('Måste vara klar {when}', { when: relativeDay(item.instance.deadline.date, today) + (item.instance.deadline.time ? ' ' + item.instance.deadline.time : '') })}
@@ -252,7 +252,7 @@ export function Today({ state, today, person, date, update }: Props) {
                 <li key={item.instance.id} className={cls} {...dragProps(item.instance.id)}>
                   <span className="day-time">{fmtMin(start)}<span className="day-end">{fmtMin(end)}</span></span>
                   <button className="day-name" onClick={() => open(item.instance.id)}>
-                    <PrioDot p={a.priority} /> {a.name}
+                    <PrioDot p={a.priority} /> <Icon a={a} /> {a.name}
                   </button>
                 </li>
               )

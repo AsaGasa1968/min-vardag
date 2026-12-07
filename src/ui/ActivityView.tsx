@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { State } from '../types'
 import { addDays, relativeDay } from '../dates'
 import { askPermission, cancel, schedule } from '../notify'
-import { PRIO, go } from './common'
+import { Icon, PRIO, go } from './common'
 import { locale, t } from '../i18n'
 
 interface Props {
@@ -63,7 +63,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
   return (
     <div className="screen">
       <button className="link" onClick={() => go('/')}>{t('‹ Idag')}</button>
-      <h1 className={`title ${PRIO[act.priority].cls}-text`}>{act.name}</h1>
+      <h1 className={`title ${PRIO[act.priority].cls}-text`}><Icon a={act} /> {act.name}</h1>
       <p className="muted">
         {t('Cirka {n} min', { n: act.minutes })}
         {act.priority === 1 && (inst.time ?? act.time) && ` · ${t('kl. {t}', { t: inst.time ?? act.time! })}`}

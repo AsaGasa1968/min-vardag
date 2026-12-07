@@ -31,6 +31,7 @@ export interface Activity {
   minutes: number
   startDate: string // tidigast / första gången
   time?: string // klockslag, krävs för prioritet 1
+  icon?: string // symbol (emoji); saknas den gissar appen en utifrån namnet
   recurrence: Recurrence
   deadline?: Deadline
   steps: Step[]

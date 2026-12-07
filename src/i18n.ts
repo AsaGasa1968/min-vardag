@@ -126,6 +126,8 @@ const D: Record<string, Tr> = {
   '1. Vad ska göras?': { en: '1. What needs doing?', de: '1. Was ist zu tun?', es: '1. ¿Qué hay que hacer?' },
   'Namn': { en: 'Name', de: 'Name', es: 'Nombre' },
   'Städa köket': { en: 'Clean the kitchen', de: 'Küche putzen', es: 'Limpiar la cocina' },
+  'Symbol': { en: 'Symbol', de: 'Symbol', es: 'Símbolo' },
+  'Appen väljer en symbol utifrån namnet. Tryck på en annan om du vill byta.': { en: 'The app picks a symbol from the name. Tap another one to change it.', de: 'Die App wählt ein Symbol anhand des Namens. Tippe auf ein anderes, um es zu ändern.', es: 'La app elige un símbolo según el nombre. Toca otro para cambiarlo.' },
   'Kategori': { en: 'Category', de: 'Kategorie', es: 'Categoría' },
   'Ny kategori': { en: 'New category', de: 'Neue Kategorie', es: 'Nueva categoría' },
   'Lägg till': { en: 'Add', de: 'Hinzufügen', es: 'Añadir' },

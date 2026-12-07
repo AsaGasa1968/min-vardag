@@ -1,4 +1,5 @@
-import type { Priority, Recurrence } from '../types'
+import type { Activity, Priority, Recurrence } from '../types'
+import { iconOf } from '../icons'
 import { DAY_NAMES } from '../dates'
 import { useState } from 'react'
 import { LANGS, lang, setLang, t } from '../i18n'
@@ -49,4 +50,8 @@ export function LangSwitch() {
       )}
     </div>
   )
+}
+
+export function Icon({ a }: { a: Activity }) {
+  return <span className="icon-sym" aria-hidden="true">{iconOf(a)}</span>
 }

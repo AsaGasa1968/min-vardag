@@ -166,3 +166,10 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .modal-field { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muted); }
 .modal-field select { padding: 12px; border-radius: 12px; font-size: 1rem; }
 .modal h2 { text-transform: none; letter-spacing: 0; font-size: 1.4rem; color: var(--text); }
+.icon-sym { display: inline-block; width: 1.4em; text-align: center; font-style: normal; }
+.now-name .icon-sym { font-size: 1.1em; }
+.icon-pick { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.icon-pick-label { font-weight: 600; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.icon-grid button { font-size: 1.5rem; padding: 6px 0; border: 2px solid transparent; border-radius: 10px; background: #f2f4f7; cursor: pointer; }
+.icon-grid button.selected { border-color: var(--accent); background: #eef4ff; }

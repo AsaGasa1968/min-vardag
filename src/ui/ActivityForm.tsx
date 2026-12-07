@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Activity, Priority, Recurrence, State, Step } from '../types'
 import { DAY_NAMES } from '../dates'
 import { newId } from '../seed'
+import { ICONS, guessIcon, iconOf } from '../icons'
 import { PRIO, go } from './common'
 
 interface Props {
@@ -78,6 +79,15 @@ export function ActivityForm({ state, today, activityId, copyFrom, update }: Pro
       <fieldset>
         <legend>{t('1. Vad ska göras?')}</legend>
         <label>{t('Namn')}<input value={a.name} onChange={(e) => set('name', e.target.value)} placeholder={t('Städa köket')} /></label>
+        <div className="icon-pick">
+          <span className="icon-pick-label">{t('Symbol')}</span>
+          <div className="icon-grid">
+            {[...new Set([guessIcon(a.name, a.category), ...ICONS.map((x) => x.icon)])].map((ic) => (
+              <button key={ic} type="button" className={iconOf(a) === ic ? 'selected' : ''} onClick={() => set('icon', ic)} aria-label={ic}>{ic}</button>
+            ))}
+          </div>
+          {!a.icon && <span className="muted small">{t('Appen väljer en symbol utifrån namnet. Tryck på en annan om du vill byta.')}</span>}
+        </div>
         <label>{t('Kategori')}
           <select value={a.category} onChange={(e) => set('category', e.target.value)}>
             {[...new Set([...state.settings.categories, a.category])].map((c) => <option key={c}>{c}</option>)}
