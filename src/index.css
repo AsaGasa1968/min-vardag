@@ -204,3 +204,4 @@ h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; color: v
 .name-lang { display: flex; flex-direction: row !important; align-items: center; gap: 8px; margin: 6px 0; }
 .name-lang .flag { font-size: 1.4rem; }
 .name-lang input { flex: 1; }
+.form label.name-lang { display: flex; margin: 6px 0; } .form label.name-lang input { width: auto; flex: 1; min-width: 0; }
