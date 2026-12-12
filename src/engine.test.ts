@@ -150,3 +150,18 @@ describe('tillsammans med', () => {
     expect(t.map((x) => [x.item.activity.name, x.start, x.children?.map((c) => c.activity.name)])).toEqual([['Kathrin', 600, ['Handla']]])
   })
 })
+
+describe('grönt behöver inte planeras om', () => {
+  it('en grön uppgift som inte blev gjord släpps i stället för att flyttas', () => {
+    let s = generate(state([
+      base({ name: 'Spela piano', priority: 4, recurrence: { kind: 'none' }, startDate: '2026-12-09' }),
+      base({ name: 'Handla', priority: 2, recurrence: { kind: 'none' }, startDate: '2026-12-09' }),
+    ]), '2026-12-09')
+    s = refresh(s, '2026-12-09')
+    s = refresh(s, '2026-12-10')
+    const names = plan(s, '2026-12-10', 3).flatMap((d) => d.items.map((i) => i.activity.name))
+    expect(names).toEqual(['Handla'])
+    expect(s.instances.find((i) => i.activityId === s.activities[0].id)!.status).toBe('missed')
+    expect(needsAttention(s)).toEqual([])
+  })
+})

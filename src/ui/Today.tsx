@@ -4,7 +4,7 @@ import { t } from '../i18n'
 import type { Priority, State } from '../types'
 import { addDays, diffDays, longDate, relativeDay, toDay } from '../dates'
 import { HORIZON_DAYS } from '../engine'
-import { fmtMin, needsAttention, plan, timeline } from '../engine'
+import { fmtMin, isOptional, needsAttention, plan, timeline } from '../engine'
 import type { PlannedItem } from '../engine'
 import { Icon, PRIO, PrioDot, go, hasNotes } from './common'
 
@@ -31,7 +31,7 @@ export function Today({ state, today, person, date, update }: Props) {
   const notToday = (id: string) =>
     update((s) => ({
       ...s,
-      instances: s.instances.map((i) => (i.id === id ? { ...i, moves: i.moves + 1, notBefore: addDays(today, 1), pinnedDay: undefined, notTodayAt: today } : i)),
+      instances: s.instances.map((i) => (i.id !== id ? i : isOptional(s.activities.find((a) => a.id === i.activityId)) ? { ...i, status: 'removed' as const, notTodayAt: today } : { ...i, moves: i.moves + 1, notBefore: addDays(today, 1), pinnedDay: undefined, notTodayAt: today })),
     }))
   const doToday = (id: string) =>
     update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === id ? { ...i, moves: 0, pinnedDay: today, notBefore: undefined } : i)) }))

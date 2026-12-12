@@ -4,6 +4,7 @@ import type { State } from '../types'
 import { addDays, relativeDay } from '../dates'
 import { askPermission, cancel, schedule } from '../notify'
 import { enablePush, pushOn, pushWanted } from '../push'
+import { isOptional } from '../engine'
 import { Icon, PRIO, go, hasNotes } from './common'
 import { longDate } from '../dates'
 import { locale, t } from '../i18n'
@@ -74,7 +75,7 @@ export function ActivityView({ state, today, instanceId, update }: Props) {
     go('/')
   }
   const notToday = () => {
-    update((s) => ({ ...s, instances: s.instances.map((i) => (i.id === inst.id ? { ...i, moves: i.moves + 1, notBefore: addDays(today, 1), pinnedDay: undefined, notTodayAt: today } : i)) }))
+    update((s) => ({ ...s, instances: s.instances.map((i) => (i.id !== inst.id ? i : isOptional(s.activities.find((a) => a.id === i.activityId)) ? { ...i, status: 'removed' as const, notTodayAt: today } : { ...i, moves: i.moves + 1, notBefore: addDays(today, 1), pinnedDay: undefined, notTodayAt: today })) }))
     go('/')
   }
 

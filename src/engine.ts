@@ -102,13 +102,19 @@ export function generate(state: State, today: string): State {
  * Körs när en ny dag börjar. Uppgifter som var planerade en tidigare dag
  * och inte blev gjorda räknas som flyttade en gång.
  */
+/** Grönt (prioritet 4): görs om det blir av, annars planeras det inte om. */
+export const isOptional = (a?: Activity) => !!a && a.priority === 4
+
 export function rollover(state: State, today: string): State {
   const actById = new Map(state.activities.map((a) => [a.id, a]))
   return {
     ...state,
     instances: state.instances.map((i) => {
-      if (i.status !== 'open' || !i.plannedDate || i.plannedDate >= today) return i
+      if (i.status !== 'open') return i
       const a = actById.get(i.activityId)
+      // Inte särskilt viktigt och dagen är förbi: släpps, ingen omplanering och ingen varning.
+      if (isOptional(a) && (i.pinnedDay ?? i.date) < today) return { ...i, status: 'missed' as const }
+      if (!i.plannedDate || i.plannedDate >= today) return i
       if (a?.priority === 1) return { ...i, status: 'missed' as const }
       // "Inte idag" har redan räknats som en flytt.
       const alreadyCounted = i.notTodayAt === i.plannedDate
@@ -167,6 +173,8 @@ export function plan(state: State, today: string, days = HORIZON_DAYS, person?: 
         const a = actById.get(i.activityId)!
         if (a.priority === 1 || assigned.has(i.id)) return false
         const earliest = [i.date, i.notBefore ?? i.date, i.pinnedDay ?? i.date].sort().at(-1)!
+        // Grönt planeras bara på sin egen dag.
+        if (isOptional(a)) return (i.pinnedDay ?? i.date) === day
         return earliest <= day
       })
       // Samma aktivitet bara en gång per dag: en uppskjuten "Städa köket" slås ihop med dagens.
@@ -230,7 +238,7 @@ export function refresh(state: State, today: string): State {
 
 export function needsAttention(state: State): Instance[] {
   const actById = new Map(state.activities.map((a) => [a.id, a]))
-  return state.instances.filter((i) => i.status === 'open' && i.moves >= 2 && actById.get(i.activityId)?.priority !== 1)
+  return state.instances.filter((i) => i.status === 'open' && i.moves >= 2 && actById.get(i.activityId)?.priority !== 1 && !isOptional(actById.get(i.activityId)))
 }
 
 export interface Slot {
