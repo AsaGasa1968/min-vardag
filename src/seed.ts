@@ -100,6 +100,11 @@ const MIGRATIONS: { name: string; apply: (s: State) => State }[] = [
       ),
     }),
   },
+  {
+    // Åsa 2026-12-12: rakapparaten får en egen symbol.
+    name: 'rakapparat-symbol',
+    apply: (s) => ({ ...s, activities: s.activities.map((a) => (/rak(apparat|hyvel)/i.test(a.name) ? { ...a, icon: '🪒' } : a)) }),
+  },
 ]
 
 export function migrate(s: State): { state: State; changed: boolean } {

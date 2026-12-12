@@ -133,8 +133,8 @@ describe('dra en uppgift till en ny tid', () => {
 import { guessIcon } from './icons'
 describe('symboler', () => {
   it('gissar en passande symbol utifrån namnet', () => {
-    expect(['Löparkurs', 'Kör', 'Tvätta', 'Städa köket', 'Handla', 'Dammsuga', 'Dammtorka', 'SBH', 'Laga middag', 'Städa badrum'].map((n) => guessIcon(n)))
-      .toEqual(['🏃', '🎤', '🧺', '🧽', '🛒', '🧹', '🪶', '🏫', '🍳', '🛁'])
+    expect(['Löparkurs', 'Kör', 'Tvätta', 'Städa köket', 'Handla', 'Dammsuga', 'Dammtorka', 'SBH', 'Laga middag', 'Städa badrum', 'Rengöra rakapparaten'].map((n) => guessIcon(n)))
+      .toEqual(['🏃', '🎤', '🧺', '🧽', '🛒', '🧹', '🪶', '🏫', '🍳', '🛁', '🪒'])
   })
 })
 

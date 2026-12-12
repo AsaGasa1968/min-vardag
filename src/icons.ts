@@ -37,6 +37,7 @@ export const ICONS: { icon: string; words: string[] }[] = [
   { icon: '📺', words: ['film', 'tv-', 'serie'] },
   { icon: '🎨', words: ['måla', 'rita', 'pyssla'] },
   { icon: '🐕', words: ['hund', 'katt', 'djur'] },
+  { icon: '🪒', words: ['rakapparat', 'rakhyvel', 'raka', 'skägg', 'trimmer'] },
   { icon: '🚿', words: ['duscha', 'tvätta sig', 'hygien'] },
   { icon: '😴', words: ['vila', 'paus'] },
   { icon: '✝️', words: ['kyrka', 'gudstjänst', 'mässa', 'bön'] },
